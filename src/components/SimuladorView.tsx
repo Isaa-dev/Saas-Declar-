@@ -10,79 +10,47 @@ import {
   Sparkles,
   ArrowRight
 } from 'lucide-react';
-import { REGRAS_FISCAIS_VIGENTES } from '../data/mockData';
+import { simularIRPF, REGRAS_IRPF } from '../lib/irpf';
+import type { Cliente } from '../data/clients';
 
-export const SimuladorView: React.FC = () => {
-  // Simulator inputs (pre-filled with realistic sample profile data)
+interface SimuladorViewProps {
+  cliente?: Cliente;
+}
+
+export const SimuladorView: React.FC<SimuladorViewProps> = ({ cliente }) => {
+  // Valores iniciais: somados dos gastos do cliente ativo; fallback para os
+  // valores-padrão de exemplo quando o cliente não tem gastos registrados.
+  const somaPorCategoria = (categoria: string) =>
+    (cliente?.gastos ?? [])
+      .filter((g) => g.categoria === categoria)
+      .reduce((acc, g) => acc + g.valor, 0);
+  const saudeInicial = somaPorCategoria('Saúde') || 15030;
+  const educacaoInicial = somaPorCategoria('Educação') || 23800;
+  const pgblInicial = somaPorCategoria('Previdência PGBL') || 15000;
+
+  // Simulator inputs (pre-filled with the active client's data / sample)
   const [rendimentos, setRendimentos] = useState<number>(168400);
-  const [despesasSaude, setDespesasSaude] = useState<number>(15030);
-  const [despesasEducacao, setDespesasEducacao] = useState<number>(23800);
-  const [previdenciaPgbl, setPrevidenciaPgbl] = useState<number>(15000);
-  const [numDependentes, setNumDependentes] = useState<number>(2);
+  const [despesasSaude, setDespesasSaude] = useState<number>(saudeInicial);
+  const [despesasEducacao, setDespesasEducacao] = useState<number>(educacaoInicial);
+  const [previdenciaPgbl, setPrevidenciaPgbl] = useState<number>(pgblInicial);
+  const [numDependentes, setNumDependentes] = useState<number>(
+    cliente?.perfil.dependentes.length || 2,
+  );
   const [irrfPago, setIrrfPago] = useState<number>(26500);
 
-  // Calculations based on deterministic official IRPF rules
-  const calculo = useMemo(() => {
-    // 1. SIMPLIFICADO:
-    // Desconto de 20% limitado ao teto legal de R$ 16.754,34
-    const descontoSimplificadoBruto = rendimentos * REGRAS_FISCAIS_VIGENTES.percentualDescontoSimplificado;
-    const descontoSimplificado = Math.min(descontoSimplificadoBruto, REGRAS_FISCAIS_VIGENTES.limiteDescontoSimplificado);
-    const baseCalculoSimplificado = Math.max(0, rendimentos - descontoSimplificado);
-
-    // 2. COMPLETO:
-    // Saúde: dedução integral
-    const saudeDeducao = despesasSaude;
-
-    // Educação: teto individual por dependente + titular (numDependentes + 1)
-    const tetoEducacaoTotal = (numDependentes + 1) * REGRAS_FISCAIS_VIGENTES.limiteEducacaoIndividual;
-    const educacaoDeducaoEfetiva = Math.min(despesasEducacao, tetoEducacaoTotal);
-
-    // Dependentes: R$ 2.275,08 por pessoa
-    const dependentesDeducao = numDependentes * REGRAS_FISCAIS_VIGENTES.deducaoFixaDependente;
-
-    // PGBL: até 12% da renda bruta
-    const limitePgblValor = rendimentos * REGRAS_FISCAIS_VIGENTES.limitePgblRendaBruta;
-    const pgblDeducaoEfetiva = Math.min(previdenciaPgbl, limitePgblValor);
-
-    const totalDeducoesCompleto = saudeDeducao + educacaoDeducaoEfetiva + dependentesDeducao + pgblDeducaoEfetiva;
-    const baseCalculoCompleto = Math.max(0, rendimentos - totalDeducoesCompleto);
-
-    // Progressive tax table simplified function (27.5% bracket with parcel to deduce)
-    const calcularImpostoDevido = (base: number) => {
-      if (base <= 27110.40) return 0;
-      if (base <= 33919.80) return (base * 0.075) - 2033.28;
-      if (base <= 45012.60) return (base * 0.15) - 4577.27;
-      if (base <= 55976.16) return (base * 0.225) - 7953.21;
-      return (base * 0.275) - 10752.02;
-    };
-
-    const impostoDevidoSimplificado = Math.max(0, calcularImpostoDevido(baseCalculoSimplificado));
-    const impostoDevidoCompleto = Math.max(0, calcularImpostoDevido(baseCalculoCompleto));
-
-    // Restituição = IRRF Pago - Imposto Devido (se positivo)
-    const saldoSimplificado = irrfPago - impostoDevidoSimplificado;
-    const saldoCompleto = irrfPago - impostoDevidoCompleto;
-
-    const melhorModelo = saldoCompleto >= saldoSimplificado ? 'completo' : 'simplificado';
-    const diferencaVantagem = Math.abs(saldoCompleto - saldoSimplificado);
-
-    return {
-      descontoSimplificado,
-      baseCalculoSimplificado,
-      impostoDevidoSimplificado,
-      saldoSimplificado,
-      saudeDeducao,
-      educacaoDeducaoEfetiva,
-      dependentesDeducao,
-      pgblDeducaoEfetiva,
-      totalDeducoesCompleto,
-      baseCalculoCompleto,
-      impostoDevidoCompleto,
-      saldoCompleto,
-      melhorModelo,
-      diferencaVantagem,
-    };
-  }, [rendimentos, despesasSaude, despesasEducacao, previdenciaPgbl, numDependentes, irrfPago]);
+  // Cálculo real de IRPF — tabela anual exercício 2026 (src/lib/irpf.ts)
+  const calculo = useMemo(
+    () =>
+      simularIRPF({
+        rendimentosTributaveisAnuais: rendimentos,
+        despesasSaude,
+        despesasEducacao,
+        previdenciaPgbl,
+        numDependentes,
+        impostoRetidoFonte: irrfPago,
+      }),
+    [rendimentos, despesasSaude, despesasEducacao, previdenciaPgbl, numDependentes, irrfPago],
+  );
 
   const handleResetValores = () => {
     setRendimentos(168400);
@@ -99,13 +67,17 @@ export const SimuladorView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-mono uppercase tracking-wider text-[#D4873F]">
-            Simulação Comparativa Oficial
+            Simulação — estimativa
           </span>
           <h1 className="text-2xl font-serif font-bold text-[#F7F2E9]">
             Simulador de Imposto & Restituição
           </h1>
           <p className="text-xs text-[#A9BEB0] mt-1">
             Compare o Modelo Simplificado (desconto de 20%) contra o Modelo Completo (deduções legais comprovadas).
+            {cliente ? ` Valores iniciais somados dos gastos de ${cliente.nomeExibicao}.` : ''}
+          </p>
+          <p className="text-[11px] text-[#A9BEB0] mt-1">
+            {REGRAS_IRPF.fonteTabelaAnual}. {REGRAS_IRPF.baseLegal}. Estimativa — não é o cálculo oficial; o valor definitivo é apurado pelo PGD.
           </p>
         </div>
 
@@ -122,7 +94,7 @@ export const SimuladorView: React.FC = () => {
       <div className="p-4 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] flex items-start gap-3">
         <Scale className="w-5 h-5 text-[#D4873F] shrink-0 mt-0.5" />
         <div className="text-xs text-[#A9BEB0] leading-relaxed">
-          <strong className="text-[#F7F2E9]">Aviso Legal Obrigatório:</strong> Esta ferramenta é uma simulação analítica baseada nas alíquotas da tabela progressiva e limites vigentes do IRPF. O valor final definitivo e os lotes de pagamento são apurados e homologados exclusivamente pelo <em>Programa Gerador da Declaração (PGD)</em> da Receita Federal do Brasil.
+          <strong className="text-[#F7F2E9]">Aviso Legal Obrigatório:</strong> Esta ferramenta é uma simulação — estimativa — baseada nas alíquotas da tabela progressiva e limites vigentes do IRPF ({REGRAS_IRPF.fonteTabelaAnual}). O valor final definitivo e os lotes de pagamento são apurados e homologados exclusivamente pelo <em>Programa Gerador da Declaração (PGD)</em> da Receita Federal do Brasil.
         </div>
       </div>
 
@@ -273,13 +245,13 @@ export const SimuladorView: React.FC = () => {
                 <div className="flex justify-between text-[#A9BEB0]">
                   <span>Base tributável apurada:</span>
                   <span className="font-mono text-[#F7F2E9]">
-                    R$ {calculo.baseCalculoSimplificado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    R$ {calculo.baseSimplificado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#A9BEB0]">
                   <span>Imposto devido calculado:</span>
                   <span className="font-mono text-[#F7F2E9]">
-                    R$ {calculo.impostoDevidoSimplificado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    R$ {calculo.impostoSimplificado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
@@ -328,13 +300,13 @@ export const SimuladorView: React.FC = () => {
                 <div className="flex justify-between text-[#A9BEB0]">
                   <span>Base tributável apurada:</span>
                   <span className="font-mono text-[#F7F2E9]">
-                    R$ {calculo.baseCalculoCompleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    R$ {calculo.baseCompleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#A9BEB0]">
                   <span>Imposto devido calculado:</span>
                   <span className="font-mono text-[#F7F2E9]">
-                    R$ {calculo.impostoDevidoCompleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    R$ {calculo.impostoCompleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
