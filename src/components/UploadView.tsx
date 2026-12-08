@@ -14,6 +14,7 @@ import {
   FileCheck
 } from 'lucide-react';
 import { DocumentoUpload, CategoriaGasto } from '../types';
+import { formatarBRL } from '../lib/format';
 
 interface UploadViewProps {
   documentos: DocumentoUpload[];
@@ -290,7 +291,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
             <div className="p-3 rounded-xl bg-[#172E22] border border-[#2A4A37]">
               <span className="text-[10px] text-[#A9BEB0] uppercase block">Valor Total Extraído</span>
               <span className="text-sm font-mono font-bold text-[#D4873F] mt-0.5 block">
-                R$ {selectedDocPreview.camposExtraidos.valorPrincipal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                {formatarBRL(selectedDocPreview.camposExtraidos.valorPrincipal)}
               </span>
             </div>
 
@@ -324,6 +325,20 @@ export const UploadView: React.FC<UploadViewProps> = ({
           </span>
         </div>
 
+        {documentos.length === 0 ? (
+          <div className="card p-8 text-center space-y-3">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#D4873F]/15 text-[#D4873F] flex items-center justify-center">
+              <UploadCloud className="w-6 h-6" />
+            </div>
+            <h3 className="text-sm font-serif font-bold text-[#F7F2E9]">
+              Nenhum documento enviado ainda
+            </h3>
+            <p className="texto-apoio max-w-sm mx-auto">
+              Arraste um informe de rendimentos, recibo ou extrato para a área
+              de upload acima e o Declarô organiza tudo para você.
+            </p>
+          </div>
+        ) : (
         <div className="border border-[#2A4A37] rounded-2xl overflow-hidden bg-[#1E3A2B] divide-y divide-[#2A4A37]">
           {documentos.map((doc) => (
             <div
@@ -360,6 +375,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
                 <button
                   onClick={() => onExcluirDocumento(doc.id)}
                   title="Remover documento"
+                  aria-label={`Remover documento ${doc.nomeArquivo}`}
                   className="p-1.5 rounded-lg text-[#A9BEB0] hover:text-[#EF4444] hover:bg-[#172E22] transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -368,6 +384,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
             </div>
           ))}
         </div>
+        )}
       </div>
     </div>
   );

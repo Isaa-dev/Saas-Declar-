@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import { Logo } from './Logo';
 import { ViewTab } from './Navbar';
+import { formatarBRL } from '../lib/format';
+import { PLANOS } from '../lib/planos';
 
 interface LandingPageProps {
   onGoToApp: (tab?: ViewTab) => void;
@@ -88,48 +90,66 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
             <ChevronRight className="w-3.5 h-3.5 text-[#D97D36]" />
           </div>
 
-          {/* Hero Main Headline */}
+          {/* Hero Main Headline — dor -> solução -> resultado */}
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-sans font-extrabold text-[#F7F2E9] tracking-tight max-w-4xl mx-auto leading-[1.12]">
-            Organize seu Imposto de Renda sem complicação, <span className="text-[#D97D36]">sem planilhas</span> e sem medo da malha fina.
+            A malha fina pega quem declara no escuro.{' '}
+            <span className="text-[#D97D36]">Declare com o Declarô e receba sua maior restituição.</span>
           </h1>
 
           <p className="mt-6 text-base sm:text-lg text-[#A9BEB0] max-w-2xl mx-auto leading-relaxed font-normal">
-            Envie seus informes bancários, recibos médicos e notas fiscais. O Declarô cruza seus dados com as regras do Fisco, aponta inconsistências e calcula sua maior restituição.
+            Envie informes, recibos e notas fiscais. O Declarô organiza tudo,
+            cruza com as regras da Receita Federal, aponta inconsistências e
+            compara os modelos Completo e Simplificado — para você enviar a
+            declaração certa, sem medo.
           </p>
 
           {/* Action CTAs */}
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
-              onClick={() => onGoToApp('dashboard')}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#D97D36] hover:bg-[#E5964E] text-[#172E22] font-bold text-sm transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer group"
+              onClick={onOpenAuth}
+              className="btn-primary w-full sm:w-auto px-8 py-3.5 text-sm normal-case tracking-normal group"
             >
-              <span>Acessar Painel Demonstrativo</span>
+              <span>Criar conta grátis</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
 
             <button
               onClick={() => onGoToApp('simulador')}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#1E3A2B] hover:bg-[#254534] border border-[#2A4A37] text-[#F7F2E9] font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="btn-secondary w-full sm:w-auto px-6 py-3.5 text-sm"
             >
               <Calculator className="w-4 h-4 text-[#D97D36]" />
-              <span>Simular Restituição IRPF</span>
+              <span>Simular minha restituição</span>
             </button>
           </div>
 
-          {/* Pill-Free Value Indicators */}
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-6 sm:gap-8 text-xs text-[#A9BEB0]">
-            <span className="flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-[#22C55E]" />
-              Zero alucinações tributárias
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-[#22C55E]" />
-              Rastreabilidade documento a documento
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-[#22C55E]" />
-              Comparativo Completa vs Simplificada
-            </span>
+          {/* Confiança imediata abaixo do CTA */}
+          <p className="mt-4 text-[11px] text-[#A9BEB0]">
+            Sem cartão de crédito · Cancele quando quiser · Seus dados não são vendidos (LGPD)
+          </p>
+          <p className="mt-1 text-[11px]">
+            <button onClick={() => onGoToApp('dashboard')} className="text-[#D97D36] hover:underline font-medium">
+              ou explore o painel demonstrativo →
+            </button>
+          </p>
+
+          {/* Prova social — só fatos do produto, nenhum número inventado */}
+          <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl mx-auto text-left">
+            <div className="card p-4">
+              <p className="text-xl font-mono font-bold text-[#F7F2E9]">2026</p>
+              <p className="texto-apoio mt-1">Tabela IRPF do exercício 2026, ano-calendário 2025</p>
+            </div>
+            <div className="card p-4">
+              <p className="text-xl font-mono font-bold text-[#F7F2E9]">2 modelos</p>
+              <p className="texto-apoio mt-1">Completo × Simplificado comparados lado a lado</p>
+            </div>
+            <div className="card p-4">
+              <p className="text-xl font-mono font-bold text-[#F7F2E9]">5 docs grátis</p>
+              <p className="texto-apoio mt-1">Comece sem pagar; ilimitado no Premium</p>
+            </div>
+            <div className="card p-4">
+              <p className="text-xl font-mono font-bold text-[#F7F2E9]">30 clientes</p>
+              <p className="texto-apoio mt-1">No plano Profissional, para contadores</p>
+            </div>
           </div>
 
           {/* INTERACTIVE MOCKUP HERO CARD */}
@@ -374,6 +394,75 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
         </div>
       </section>
 
+
+      {/* COMO FUNCIONA — 3 PASSOS */}
+      <section className="py-20 bg-[#1E3A2B] border-y border-[#2A4A37]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <span className="selo">Como funciona</span>
+            <h2 className="text-3xl font-sans font-bold text-[#F7F2E9] mt-2">
+              Do recibo solto à declaração pronta em 3 passos
+            </h2>
+            <p className="texto-apoio mt-3 text-sm">
+              Sem instalar nada, sem planilha e sem decorar regra fiscal.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="card card-hover space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-[#D97D36]/15 text-[#D97D36] flex items-center justify-center">
+                  <UploadCloud className="w-5 h-5" />
+                </div>
+                <span className="text-3xl font-mono font-bold text-[#2A4A37]">01</span>
+              </div>
+              <h3 className="text-base font-bold text-[#F7F2E9]">Envie seus documentos</h3>
+              <p className="texto-apoio">
+                Informes de rendimentos, recibos médicos, notas de educação e
+                previdência — tudo em uma pasta única, com rastreabilidade ao
+                documento original.
+              </p>
+            </div>
+
+            <div className="card card-hover space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-[#D97D36]/15 text-[#D97D36] flex items-center justify-center">
+                  <Search className="w-5 h-5" />
+                </div>
+                <span className="text-3xl font-mono font-bold text-[#2A4A37]">02</span>
+              </div>
+              <h3 className="text-base font-bold text-[#F7F2E9]">O Declarô cruza com as regras da Receita</h3>
+              <p className="texto-apoio">
+                O motor de regras confere tetos, duplicidades e rendimentos de
+                dependentes, e aponta o que pode te levar à malha fina — antes
+                de você enviar.
+              </p>
+            </div>
+
+            <div className="card card-hover space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-[#22C55E]/15 text-[#22C55E] flex items-center justify-center">
+                  <Calculator className="w-5 h-5" />
+                </div>
+                <span className="text-3xl font-mono font-bold text-[#2A4A37]">03</span>
+              </div>
+              <h3 className="text-base font-bold text-[#F7F2E9]">Veja sua maior restituição</h3>
+              <p className="texto-apoio">
+                Compare os modelos Completo e Simplificado, siga o checklist do
+                que falta e exporte o resumo para preencher o PGD com confiança.
+              </p>
+            </div>
+          </div>
+
+          <div className="text-center mt-10">
+            <button onClick={onOpenAuth} className="btn-primary">
+              <span>Começar agora — é grátis</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* MINI SIMULADOR INTERATIVO DIRETO NA LANDING */}
       <section className="py-20 bg-[#1E3A2B] border-y border-[#2A4A37]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -395,7 +484,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
               <div>
                 <div className="flex justify-between mb-1.5">
                   <span className="text-[#A9BEB0] font-medium">Rendimento Tributável Anual</span>
-                  <span className="font-mono font-bold text-[#F7F2E9]">R$ {simRenda.toLocaleString('pt-BR')}</span>
+                  <span className="font-mono font-bold text-[#F7F2E9]">{formatarBRL(simRenda, 0)}</span>
                 </div>
                 <input
                   type="range"
@@ -411,7 +500,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
               <div>
                 <div className="flex justify-between mb-1.5">
                   <span className="text-[#A9BEB0] font-medium">Despesas Médicas e Plano de Saúde</span>
-                  <span className="font-mono font-bold text-[#F7F2E9]">R$ {simSaude.toLocaleString('pt-BR')}</span>
+                  <span className="font-mono font-bold text-[#F7F2E9]">{formatarBRL(simSaude, 0)}</span>
                 </div>
                 <input
                   type="range"
@@ -427,7 +516,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
               <div>
                 <div className="flex justify-between mb-1.5">
                   <span className="text-[#A9BEB0] font-medium">Despesas com Instrução / Escolas</span>
-                  <span className="font-mono font-bold text-[#F7F2E9]">R$ {simEducacao.toLocaleString('pt-BR')}</span>
+                  <span className="font-mono font-bold text-[#F7F2E9]">{formatarBRL(simEducacao, 0)}</span>
                 </div>
                 <input
                   type="range"
@@ -456,14 +545,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
                   {deducoesLegais > descSimplificado ? 'Modelo Completo é o Vencedor' : 'Modelo Simplificado é mais vantajoso'}
                 </h3>
                 <p className="text-xs text-[#A9BEB0] mt-1">
-                  Suas deduções comprovadas somam <strong className="text-[#F7F2E9]">R$ {deducoesLegais.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong> contra o limite de R$ 16.754,34 do simplificado.
+                  Suas deduções comprovadas somam <strong className="text-[#F7F2E9]">{formatarBRL(deducoesLegais)}</strong> contra o limite de R$ 16.754,34 do simplificado.
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-[#172E22] border border-[#2A4A37] flex items-center justify-between">
                 <span className="text-xs text-[#A9BEB0]">Economia estimada no imposto:</span>
                 <span className="text-2xl font-mono font-bold text-[#22C55E]">
-                  + R$ {vantagemCompleta.toLocaleString('pt-BR', { minimumFractionDigits: 0 })}
+                  + {formatarBRL(vantagemCompleta, 0)}
                 </span>
               </div>
 
@@ -538,6 +627,37 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
         </div>
       </section>
 
+
+      {/* QUEM USA — PLACEHOLDER DE DEPOIMENTO */}
+      <section className="py-20 bg-[#1E3A2B] border-y border-[#2A4A37]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <span className="selo">Quem usa o Declarô</span>
+          <h2 className="text-3xl font-sans font-bold text-[#F7F2E9] mt-2">
+            Feito para quem declara — e para quem declara pelos outros
+          </h2>
+
+          <figure className="card mt-10 p-8 text-left max-w-2xl mx-auto">
+            <span className="text-[10px] px-2 py-1 rounded-md bg-[#EAB308]/15 text-[#EAB308] font-bold uppercase tracking-wider">
+              Exemplo — depoimento ilustrativo
+            </span>
+            <blockquote className="text-sm text-[#F7F2E9]/90 leading-relaxed mt-4">
+              “Eu sempre deixava a declaração para a última semana e morria de
+              medo da malha fina. Com o Declarô, organizei tudo ao longo do
+              ano e vi antes de enviar que o modelo completo me devolvia mais.”
+            </blockquote>
+            <figcaption className="texto-apoio mt-4">
+              Cliente exemplo — nome fictício. Este espaço é reservado para
+              depoimentos reais de clientes.
+            </figcaption>
+          </figure>
+
+          <p className="texto-apoio mt-6">
+            Pessoa física organizando a própria declaração, ou contador
+            acompanhando até 30 clientes no plano Profissional.
+          </p>
+        </div>
+      </section>
+
       {/* PLANOS E PREÇOS */}
       <section className="py-20 bg-[#172E22]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -595,16 +715,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
             <div className="p-7 rounded-2xl bg-[#1E3A2B] border-2 border-[#D97D36] flex flex-col justify-between relative shadow-xl">
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#D97D36] text-[#172E22] text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-sm">
                 <Sparkles className="w-3 h-3 fill-[#172E22]" />
-                Mais Escolhido
+                Mais Escolhido · Recomendado
               </div>
 
               <div>
                 <h3 className="text-xl font-bold text-[#F7F2E9]">Premium</h3>
                 <p className="text-xs text-[#A9BEB0] mt-1">O pacote completo para pessoa física maximizar a restituição.</p>
                 <div className="mt-6 flex items-baseline gap-1">
-                  <span className="text-4xl font-sans font-bold text-[#D97D36]">R$ 29,90</span>
-                  <span className="text-xs text-[#A9BEB0]">/mês ou R$ 199/ano</span>
+                  <span className="text-4xl font-sans font-bold text-[#D97D36]">{PLANOS.premium.precoMensal}</span>
+                  <span className="text-xs text-[#A9BEB0]">/mês</span>
                 </div>
+                <p className="text-[11px] text-[#A9BEB0] mt-1">
+                  ou {PLANOS.premium.precoAnualMensal}/mês no plano anual ({PLANOS.premium.precoAnualTotal})
+                </p>
 
                 <ul className="mt-6 space-y-3 text-xs text-[#F7F2E9]/90">
                   <li className="flex items-center gap-2 font-semibold">
@@ -639,9 +762,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
                 <h3 className="text-xl font-bold text-[#F7F2E9]">Profissional</h3>
                 <p className="text-xs text-[#A9BEB0] mt-1">Para contadores e escritórios com múltiplos clientes.</p>
                 <div className="mt-6 flex items-baseline gap-1">
-                  <span className="text-4xl font-sans font-bold text-[#F7F2E9]">R$ 89,90</span>
+                  <span className="text-4xl font-sans font-bold text-[#F7F2E9]">{PLANOS.profissional.precoMensal}</span>
                   <span className="text-xs text-[#A9BEB0]">/mês</span>
                 </div>
+                <p className="text-[11px] text-[#A9BEB0] mt-1">
+                  ou {PLANOS.profissional.precoAnualMensal}/mês no plano anual
+                </p>
 
                 <ul className="mt-6 space-y-3 text-xs text-[#F7F2E9]/80">
                   <li className="flex items-center gap-2">
@@ -691,6 +817,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
                   className="rounded-2xl bg-[#1E3A2B] border border-[#2A4A37] overflow-hidden transition-all"
                 >
                   <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={`faq-resposta-${idx}`}
                     onClick={() => setActiveFaq(isOpen ? null : idx)}
                     className="w-full p-5 text-left flex items-center justify-between text-sm font-semibold text-[#F7F2E9] hover:text-[#D97D36] transition-colors cursor-pointer"
                   >
@@ -703,7 +832,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
                   </button>
 
                   {isOpen && (
-                    <div className="px-5 pb-5 pt-1 text-xs text-[#A9BEB0] leading-relaxed border-t border-[#2A4A37]/50 animate-in fade-in duration-200">
+                    <div id={`faq-resposta-${idx}`} className="px-5 pb-5 pt-1 text-xs text-[#A9BEB0] leading-relaxed border-t border-[#2A4A37]/50 animate-in fade-in duration-200">
                       {faq.r}
                     </div>
                   )}
@@ -714,16 +843,82 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToApp, onOpenAuth,
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="py-12 bg-[#172E22] border-t border-[#2A4A37]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <Logo size="sm" showSubtitle />
 
-          <p className="text-xs text-[#A9BEB0] text-center sm:text-right">
-            © 2026 Declarô. Todos os direitos reservados.
-            <br />
-            Ferramenta auxiliar de organização fiscal e auditoria documental prévia.
-          </p>
+      {/* CTA FINAL */}
+      <section className="py-20 bg-[#172E22]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-3xl bg-gradient-to-br from-[#1E3A2B] to-[#254534] border border-[#D97D36]/40 p-8 sm:p-12 text-center space-y-5 shadow-2xl">
+            <h2 className="text-3xl sm:text-4xl font-sans font-bold text-[#F7F2E9]">
+              Pronto para declarar sem medo da malha fina?
+            </h2>
+            <p className="texto-apoio text-sm max-w-xl mx-auto">
+              Crie sua conta grátis, envie seus primeiros documentos e veja hoje
+              quanto você pode restituir — antes de enviar à Receita.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+              <button onClick={onOpenAuth} className="btn-primary w-full sm:w-auto">
+                <span>Criar conta grátis</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button onClick={() => onGoToApp('simulador')} className="btn-secondary w-full sm:w-auto">
+                <Calculator className="w-4 h-4 text-[#D97D36]" />
+                <span>Simular minha restituição</span>
+              </button>
+            </div>
+            <p className="text-[11px] text-[#A9BEB0]">
+              Sem cartão de crédito · Seus dados não são vendidos (LGPD)
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* FOOTER — produto + confiança */}
+      <footer className="py-12 bg-[#172E22] border-t border-[#2A4A37]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+            <div className="space-y-3">
+              <Logo size="sm" showSubtitle />
+              <p className="texto-apoio">
+                Assistente de organização fiscal para o Imposto de Renda.
+              </p>
+            </div>
+            <nav aria-label="Produto" className="space-y-2 text-xs">
+              <h3 className="selo">Produto</h3>
+              <button onClick={() => onGoToApp('simulador')} className="block text-[#A9BEB0] hover:text-[#F7F2E9] transition-colors">
+                Simulador de IRPF
+              </button>
+              <button onClick={() => onGoToApp('planos')} className="block text-[#A9BEB0] hover:text-[#F7F2E9] transition-colors">
+                Planos e preços
+              </button>
+              <button onClick={() => onGoToApp('raiox')} className="block text-[#A9BEB0] hover:text-[#F7F2E9] transition-colors">
+                Raio-X da Declaração
+              </button>
+              <button onClick={onOpenRegras} className="block text-[#A9BEB0] hover:text-[#F7F2E9] transition-colors">
+                Regras fiscais aplicadas
+              </button>
+            </nav>
+            <div className="space-y-2 text-xs">
+              <h3 className="selo">Confiança</h3>
+              <p className="texto-apoio flex items-start gap-1.5">
+                <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#22C55E]" />
+                <span>Seus dados não são vendidos nem compartilhados com terceiros (LGPD, Lei nº 13.709/2018).</span>
+              </p>
+              <p className="texto-apoio">
+                O Declarô é uma ferramenta auxiliar de organização e conferência
+                prévia — não substitui o Programa Gerador da Declaração (PGD)
+                da Receita Federal.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-10 pt-6 border-t border-[#2A4A37] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-xs text-[#A9BEB0]">
+              © 2026 Declarô. Todos os direitos reservados.
+            </p>
+            <p className="text-[11px] text-[#A9BEB0]">
+              Demonstração — os dados exibidos são fictícios.
+            </p>
+          </div>
         </div>
       </footer>
     </div>

@@ -11,6 +11,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { simularIRPF, REGRAS_IRPF } from '../lib/irpf';
+import { formatarBRL } from '../lib/format';
 import type { Cliente } from '../data/clients';
 
 interface SimuladorViewProps {
@@ -38,7 +39,11 @@ export const SimuladorView: React.FC<SimuladorViewProps> = ({ cliente }) => {
   );
   const [irrfPago, setIrrfPago] = useState<number>(26500);
 
-  // Cálculo real de IRPF — tabela anual exercício 2026 (src/lib/irpf.ts)
+  // Sanitização: valores negativos ou inválidos viram 0; dependentes
+  // ficam entre 0 e 10. Sem isso, um campo apagado gerava NaN no cálculo.
+  const sanitizar = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
+  const sanitizarDependentes = (v: number) =>
+    Math.min(10, Math.max(0, Number.isFinite(v) ? Math.floor(v) : 0));
   const calculo = useMemo(
     () =>
       simularIRPF({
@@ -111,14 +116,14 @@ export const SimuladorView: React.FC<SimuladorViewProps> = ({ cliente }) => {
             {calculo.melhorModelo === 'completo' ? 'Declaração por Deduções Legais (Completa)' : 'Declaração por Desconto Simplificado'}
           </h2>
           <p className="text-xs text-[#A9BEB0]">
-            Suas deduções comprovadas somam <strong className="text-[#F7F2E9]">R$ {calculo.totalDeducoesCompleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>, superando o teto do desconto simplificado (R$ 16.754,34).
+            Suas deduções comprovadas somam <strong className="text-[#F7F2E9]">{formatarBRL(calculo.totalDeducoesCompleto)}</strong>, superando o teto do desconto simplificado ({formatarBRL(REGRAS_IRPF.limiteDescontoSimplificado)}).
           </p>
         </div>
 
         <div className="p-4 rounded-xl bg-[#172E22] border border-[#2A4A37] text-left md:text-right shrink-0">
           <span className="text-[11px] text-[#A9BEB0] block">Vantagem Financeira Adicional</span>
           <span className="text-xl font-mono font-bold text-[#22C55E]">
-            + R$ {calculo.diferencaVantagem.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            + {formatarBRL(calculo.diferencaVantagem)}
           </span>
           <span className="text-[10px] text-[#A9BEB0] block mt-0.5">a mais na sua restituição</span>
         </div>
@@ -133,79 +138,90 @@ export const SimuladorView: React.FC<SimuladorViewProps> = ({ cliente }) => {
           </h3>
 
           <div>
-            <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+            <label htmlFor="sim-rendimentos" className="block text-xs font-medium text-[#A9BEB0] mb-1">
               Rendimentos Tributáveis Anuais (R$)
             </label>
             <input
+              id="sim-rendimentos"
               type="number"
+              min={0}
               value={rendimentos}
-              onChange={(e) => setRendimentos(Number(e.target.value))}
+              onChange={(e) => setRendimentos(sanitizar(Number(e.target.value)))}
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs font-mono font-bold text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#A9BEB0] mb-1 flex items-center justify-between">
+            <label htmlFor="sim-saude" className="block text-xs font-medium text-[#A9BEB0] mb-1 flex items-center justify-between">
               <span>Gastos com Saúde (Sem Teto Legal)</span>
               <span className="text-[10px] text-[#22C55E]">100% elegível</span>
             </label>
             <input
+              id="sim-saude"
               type="number"
+              min={0}
               value={despesasSaude}
-              onChange={(e) => setDespesasSaude(Number(e.target.value))}
+              onChange={(e) => setDespesasSaude(sanitizar(Number(e.target.value)))}
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs font-mono text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#A9BEB0] mb-1 flex items-center justify-between">
+            <label htmlFor="sim-educacao" className="block text-xs font-medium text-[#A9BEB0] mb-1 flex items-center justify-between">
               <span>Gastos com Instrução / Educação</span>
               <span className="text-[10px] text-[#D4873F]">Teto R$ 3.561,50 / dependente</span>
             </label>
             <input
+              id="sim-educacao"
               type="number"
+              min={0}
               value={despesasEducacao}
-              onChange={(e) => setDespesasEducacao(Number(e.target.value))}
+              onChange={(e) => setDespesasEducacao(sanitizar(Number(e.target.value)))}
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs font-mono text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#A9BEB0] mb-1 flex items-center justify-between">
+            <label htmlFor="sim-pgbl" className="block text-xs font-medium text-[#A9BEB0] mb-1 flex items-center justify-between">
               <span>Previdência Complementar PGBL</span>
               <span className="text-[10px] text-[#A9BEB0]">Limite 12% da renda</span>
             </label>
             <input
+              id="sim-pgbl"
               type="number"
+              min={0}
               value={previdenciaPgbl}
-              onChange={(e) => setPrevidenciaPgbl(Number(e.target.value))}
+              onChange={(e) => setPrevidenciaPgbl(sanitizar(Number(e.target.value)))}
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs font-mono text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="sim-dependentes" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                 Número de Dependentes
               </label>
               <input
+                id="sim-dependentes"
                 type="number"
                 min={0}
                 max={10}
                 value={numDependentes}
-                onChange={(e) => setNumDependentes(Number(e.target.value))}
+                onChange={(e) => setNumDependentes(sanitizarDependentes(Number(e.target.value)))}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs font-mono text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="sim-irrf" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                 IR Retido na Fonte (IRRF)
               </label>
               <input
+                id="sim-irrf"
                 type="number"
+                min={0}
                 value={irrfPago}
-                onChange={(e) => setIrrfPago(Number(e.target.value))}
+                onChange={(e) => setIrrfPago(sanitizar(Number(e.target.value)))}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs font-mono text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
               />
             </div>
@@ -239,19 +255,19 @@ export const SimuladorView: React.FC<SimuladorViewProps> = ({ cliente }) => {
                 <div className="flex justify-between text-[#A9BEB0]">
                   <span>Desconto padrão aplicado:</span>
                   <span className="font-mono text-[#F7F2E9]">
-                    R$ {calculo.descontoSimplificado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {formatarBRL(calculo.descontoSimplificado)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#A9BEB0]">
                   <span>Base tributável apurada:</span>
                   <span className="font-mono text-[#F7F2E9]">
-                    R$ {calculo.baseSimplificado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {formatarBRL(calculo.baseSimplificado)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#A9BEB0]">
                   <span>Imposto devido calculado:</span>
                   <span className="font-mono text-[#F7F2E9]">
-                    R$ {calculo.impostoSimplificado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {formatarBRL(calculo.impostoSimplificado)}
                   </span>
                 </div>
               </div>
@@ -264,7 +280,7 @@ export const SimuladorView: React.FC<SimuladorViewProps> = ({ cliente }) => {
               <span className={`text-2xl font-serif font-bold font-mono-val ${
                 calculo.saldoSimplificado >= 0 ? 'text-[#22C55E]' : 'text-[#EF4444]'
               }`}>
-                R$ {Math.abs(calculo.saldoSimplificado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                {formatarBRL(Math.abs(calculo.saldoSimplificado))}
               </span>
             </div>
           </div>
@@ -294,19 +310,19 @@ export const SimuladorView: React.FC<SimuladorViewProps> = ({ cliente }) => {
                 <div className="flex justify-between text-[#A9BEB0]">
                   <span>Total deduções válidas:</span>
                   <span className="font-mono text-[#F7F2E9]">
-                    R$ {calculo.totalDeducoesCompleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {formatarBRL(calculo.totalDeducoesCompleto)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#A9BEB0]">
                   <span>Base tributável apurada:</span>
                   <span className="font-mono text-[#F7F2E9]">
-                    R$ {calculo.baseCompleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {formatarBRL(calculo.baseCompleto)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#A9BEB0]">
                   <span>Imposto devido calculado:</span>
                   <span className="font-mono text-[#F7F2E9]">
-                    R$ {calculo.impostoCompleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {formatarBRL(calculo.impostoCompleto)}
                   </span>
                 </div>
               </div>
@@ -319,7 +335,7 @@ export const SimuladorView: React.FC<SimuladorViewProps> = ({ cliente }) => {
               <span className={`text-2xl font-serif font-bold font-mono-val ${
                 calculo.saldoCompleto >= 0 ? 'text-[#22C55E]' : 'text-[#EF4444]'
               }`}>
-                R$ {Math.abs(calculo.saldoCompleto).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                {formatarBRL(Math.abs(calculo.saldoCompleto))}
               </span>
             </div>
           </div>

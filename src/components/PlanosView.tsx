@@ -13,6 +13,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { PerfilUsuario } from '../types';
+import { PLANOS, precoPlano } from '../lib/planos';
 
 interface PlanosViewProps {
   perfil: PerfilUsuario;
@@ -67,8 +68,10 @@ export const PlanosView: React.FC<PlanosViewProps> = ({ perfil, onAtualizarPlano
         </p>
 
         {/* Toggle Mensal / Anual */}
-        <div className="inline-flex items-center gap-3 p-1.5 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] text-xs mt-3">
+        <div className="inline-flex items-center gap-3 p-1.5 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] text-xs mt-3" role="group" aria-label="Tipo de faturamento">
           <button
+            type="button"
+            aria-pressed={!faturamentoAnual}
             onClick={() => setFaturamentoAnual(false)}
             className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
               !faturamentoAnual ? 'bg-[#172E22] text-[#F7F2E9] shadow-xs' : 'text-[#A9BEB0]'
@@ -77,6 +80,8 @@ export const PlanosView: React.FC<PlanosViewProps> = ({ perfil, onAtualizarPlano
             Faturamento Mensal
           </button>
           <button
+            type="button"
+            aria-pressed={faturamentoAnual}
             onClick={() => setFaturamentoAnual(true)}
             className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-all ${
               faturamentoAnual ? 'bg-[#172E22] text-[#D4873F] font-bold shadow-xs' : 'text-[#A9BEB0]'
@@ -158,10 +163,10 @@ export const PlanosView: React.FC<PlanosViewProps> = ({ perfil, onAtualizarPlano
 
             <div className="flex items-baseline gap-1 py-2">
               <span className="text-4xl font-serif font-bold text-[#D4873F]">
-                {faturamentoAnual ? 'R$ 19,90' : 'R$ 29,90'}
+                {precoPlano(PLANOS.premium, faturamentoAnual).valor}
               </span>
               <span className="text-xs text-[#A9BEB0]">
-                {faturamentoAnual ? '/mês (R$ 238,80/ano)' : '/mês'}
+                {precoPlano(PLANOS.premium, faturamentoAnual).sufixo}
               </span>
             </div>
 
@@ -211,9 +216,11 @@ export const PlanosView: React.FC<PlanosViewProps> = ({ perfil, onAtualizarPlano
 
             <div className="flex items-baseline gap-1 py-2">
               <span className="text-4xl font-serif font-bold text-[#F7F2E9]">
-                {faturamentoAnual ? 'R$ 69,90' : 'R$ 89,90'}
+                {precoPlano(PLANOS.profissional, faturamentoAnual).valor}
               </span>
-              <span className="text-xs text-[#A9BEB0]">/mês</span>
+              <span className="text-xs text-[#A9BEB0]">
+                {precoPlano(PLANOS.profissional, faturamentoAnual).sufixo}
+              </span>
             </div>
 
             <ul className="space-y-3 text-xs text-[#F7F2E9]/80 border-t border-[#2A4A37] pt-4">
@@ -264,6 +271,8 @@ export const PlanosView: React.FC<PlanosViewProps> = ({ perfil, onAtualizarPlano
                 </h3>
               </div>
               <button
+                type="button"
+                aria-label="Fechar checkout"
                 onClick={() => setModalCheckout(false)}
                 className="p-1 text-[#A9BEB0] hover:text-[#F7F2E9]"
               >
