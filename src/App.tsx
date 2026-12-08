@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Navbar, ViewTab } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
 import { DashboardView } from './components/DashboardView';
@@ -19,28 +19,97 @@ import { PerfilView } from './components/PerfilView';
 import { AuthModal } from './components/AuthModal';
 import { OnboardingModal } from './components/OnboardingModal';
 import { RegrasEngineModal } from './components/RegrasEngineModal';
-import { 
-  MOCK_PERFIL_INICIAL, 
-  MOCK_GASTOS, 
-  MOCK_INCONSISTENCIAS, 
-  MOCK_DOCUMENTOS_INICIAIS, 
-  MOCK_CHECKLIST 
+import { ClientSwitcher } from './components/ClientSwitcher';
+import {
+  MOCK_PERFIL_INICIAL,
+  MOCK_GASTOS,
+  MOCK_INCONSISTENCIAS,
+  MOCK_DOCUMENTOS_INICIAIS,
+  MOCK_CHECKLIST
 } from './data/mockData';
-import { 
-  PerfilUsuario, 
-  GastoRegistro, 
-  Inconsistencia, 
-  DocumentoUpload, 
-  ItemChecklist 
+import { Cliente, clienteMeuIRPF, novoClienteFicticio } from './data/clients';
+import {
+  loadCliente,
+  loadIndice,
+  limparDadosDemonstracao,
+  removerCliente as removerClienteStorage,
+  saveTodos,
+} from './lib/persistence';
+import type { ModoDeclarô } from './lib/persistence';
+import {
+  PerfilUsuario,
+  GastoRegistro,
+  Inconsistencia,
+  DocumentoUpload,
+  ItemChecklist
 } from './types';
+
+// Incremento 1: estado por cliente (PF + contador), persistido em
+// localStorage namespaced por cliente. Só dados fictícios/de demonstração.
+const baseMock = {
+  perfil: MOCK_PERFIL_INICIAL,
+  gastos: MOCK_GASTOS,
+  documentos: MOCK_DOCUMENTOS_INICIAIS,
+  checklist: MOCK_CHECKLIST,
+  inconsistencias: MOCK_INCONSISTENCIAS,
+};
+
+function semearClientes(): { clientes: Cliente[]; ativoId: string; modo: ModoDeclarô } {
+  const meu = clienteMeuIRPF(baseMock);
+  const exemplo = novoClienteFicticio(2, baseMock, { copiarDadosMock: false });
+  return { clientes: [meu, exemplo], ativoId: meu.id, modo: 'pf' };
+}
+
+function carregarEstadoInicial(): { clientes: Cliente[]; ativoId: string; modo: ModoDeclarô } {
+  try {
+    const indice = loadIndice();
+    if (indice && indice.ids.length > 0) {
+      const carregados = indice.ids
+        .map((id) => loadCliente(id))
+        .filter((c): c is Cliente => c !== null);
+      if (carregados.length > 0) {
+        return {
+          clientes: carregados,
+          ativoId: carregados.some((c) => c.id === indice.ativoId)
+            ? indice.ativoId
+            : carregados[0].id,
+          modo: indice.modo,
+        };
+      }
+    }
+  } catch {
+    // storage indisponível: cai para os dados-semente em memória
+  }
+  return semearClientes();
+}
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<ViewTab>('landing');
-  const [perfil, setPerfil] = useState<PerfilUsuario>(MOCK_PERFIL_INICIAL);
-  const [gastos, setGastos] = useState<GastoRegistro[]>(MOCK_GASTOS);
-  const [inconsistencias, setInconsistencias] = useState<Inconsistencia[]>(MOCK_INCONSISTENCIAS);
-  const [documentos, setDocumentos] = useState<DocumentoUpload[]>(MOCK_DOCUMENTOS_INICIAIS);
-  const [checklist, setChecklist] = useState<ItemChecklist[]>(MOCK_CHECKLIST);
+
+  // Estado por cliente — carregado do localStorage ou semeado (fictício)
+  const [estadoInicial] = useState(carregarEstadoInicial);
+  const [clientes, setClientes] = useState<Cliente[]>(estadoInicial.clientes);
+  const [clienteAtivoId, setClienteAtivoId] = useState<string>(estadoInicial.ativoId);
+  const [modo, setModo] = useState<ModoDeclarô>(estadoInicial.modo);
+
+  const clienteAtivo = clientes.find((c) => c.id === clienteAtivoId) ?? clientes[0];
+
+  // Persistência com debounce (~300ms) — só local, nada sai do navegador
+  const persistTimer = useRef<number | null>(null);
+  useEffect(() => {
+    if (clientes.length === 0) return;
+    if (persistTimer.current) window.clearTimeout(persistTimer.current);
+    persistTimer.current = window.setTimeout(() => {
+      saveTodos(clientes, {
+        ids: clientes.map((c) => c.id),
+        ativoId: clienteAtivoId,
+        modo,
+      });
+    }, 300);
+    return () => {
+      if (persistTimer.current) window.clearTimeout(persistTimer.current);
+    };
+  }, [clientes, clienteAtivoId, modo]);
 
   // Modals state
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -48,73 +117,143 @@ export default function App() {
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [regrasModalOpen, setRegrasModalOpen] = useState(false);
 
-  // Handlers
+  // Atualiza SOMENTE o cliente ativo — nunca mistura dados entre clientes
+  const atualizarClienteAtivo = (
+    patch: Partial<Cliente> | ((c: Cliente) => Partial<Cliente>),
+  ) => {
+    setClientes((prev) =>
+      prev.map((c) =>
+        c.id === clienteAtivoId
+          ? { ...c, ...(typeof patch === 'function' ? patch(c) : patch) }
+          : c,
+      ),
+    );
+  };
+
+  // Handlers — todos operam sobre o cliente ativo
   const handleAdicionarDocumento = (novoDoc: DocumentoUpload) => {
-    setDocumentos([novoDoc, ...documentos]);
-    // Also add to expenses if marked as potential deduction
-    if (novoDoc.camposExtraidos.potencialDeducao) {
-      const novoGasto: GastoRegistro = {
-        id: `gasto-auto-${Date.now()}`,
-        data: '05/03/2025',
-        estabelecimento: novoDoc.camposExtraidos.emissor,
-        documentoOrigem: novoDoc.nomeArquivo,
-        categoria: novoDoc.camposExtraidos.categoriaSugerida,
-        valor: novoDoc.camposExtraidos.valorPrincipal,
-        classificacao: `Extração de ${novoDoc.nomeArquivo}`,
-        justificativa: `Pode ser elegível, confira os requisitos fiscais e se o comprovante possui CPF/CNPJ idôneo (Doc: ${novoDoc.nomeArquivo}).`,
-        status: 'confirmado',
-        cnpjCpfEmissor: novoDoc.camposExtraidos.cnpjCpf,
-        beneficiario: 'Titular / Dependente',
-      };
-      setGastos([novoGasto, ...gastos]);
-    }
+    setClientes((prev) =>
+      prev.map((c) => {
+        if (c.id !== clienteAtivoId) return c;
+        let gastos = c.gastos;
+        if (novoDoc.camposExtraidos.potencialDeducao) {
+          const novoGasto: GastoRegistro = {
+            id: `gasto-auto-${Date.now()}`,
+            data: '05/03/2025',
+            estabelecimento: novoDoc.camposExtraidos.emissor,
+            documentoOrigem: novoDoc.nomeArquivo,
+            categoria: novoDoc.camposExtraidos.categoriaSugerida,
+            valor: novoDoc.camposExtraidos.valorPrincipal,
+            classificacao: `Extração de ${novoDoc.nomeArquivo}`,
+            justificativa: `Pode ser elegível, confira os requisitos fiscais e se o comprovante possui CPF/CNPJ idôneo (Doc: ${novoDoc.nomeArquivo}).`,
+            status: 'confirmado',
+            cnpjCpfEmissor: novoDoc.camposExtraidos.cnpjCpf,
+            beneficiario: 'Titular / Dependente',
+          };
+          gastos = [novoGasto, ...c.gastos];
+        }
+        return { ...c, documentos: [novoDoc, ...c.documentos], gastos };
+      }),
+    );
   };
 
   const handleExcluirDocumento = (id: string) => {
-    setDocumentos(documentos.filter(d => d.id !== id));
+    atualizarClienteAtivo((c) => ({
+      documentos: c.documentos.filter((d) => d.id !== id),
+    }));
   };
 
   const handleAdicionarGasto = (novoGasto: GastoRegistro) => {
-    setGastos([novoGasto, ...gastos]);
+    atualizarClienteAtivo((c) => ({ gastos: [novoGasto, ...c.gastos] }));
   };
 
   const handleToggleInconsistencia = (id: string) => {
-    setInconsistencias(inconsistencias.map(inc => {
-      if (inc.id === id) {
-        return { ...inc, resolvido: !inc.resolvido };
-      }
-      return inc;
+    atualizarClienteAtivo((c) => ({
+      inconsistencias: c.inconsistencias.map((inc) =>
+        inc.id === id ? { ...inc, resolvido: !inc.resolvido } : inc,
+      ),
     }));
   };
 
   const handleToggleChecklistStatus = (id: string) => {
-    setChecklist(checklist.map(item => {
-      if (item.id === id) {
-        const nextStatus = item.status === 'concluido' ? 'pendente' : 'concluido';
-        return { ...item, status: nextStatus };
-      }
-      return item;
+    atualizarClienteAtivo((c) => ({
+      checklist: c.checklist.map((item) => {
+        if (item.id === id) {
+          const nextStatus = item.status === 'concluido' ? 'pendente' : 'concluido';
+          return { ...item, status: nextStatus };
+        }
+        return item;
+      }),
     }));
   };
 
   const handleAtualizarPlano = (novoPlano: 'gratis' | 'premium' | 'profissional') => {
-    setPerfil({ ...perfil, planoAtual: novoPlano });
+    atualizarClienteAtivo((c) => ({
+      perfil: { ...c.perfil, planoAtual: novoPlano },
+    }));
   };
 
   const handleSalvarPerfil = (perfilAtualizado: PerfilUsuario) => {
-    setPerfil(perfilAtualizado);
+    atualizarClienteAtivo({ perfil: perfilAtualizado });
   };
 
   const handleAuthSuccess = (email: string, nome?: string) => {
-    if (nome) {
-      setPerfil(prev => ({ ...prev, email, nome }));
-    } else {
-      setPerfil(prev => ({ ...prev, email }));
-    }
+    atualizarClienteAtivo((c) => ({
+      perfil: { ...c.perfil, email, ...(nome ? { nome } : {}) },
+    }));
     setCurrentTab('dashboard');
   };
 
-  const numInconsistenciasPendentes = inconsistencias.filter(i => !i.resolvido).length;
+  // Troca de cliente / modo (PF <-> contador)
+  const handleTrocarModo = (novoModo: ModoDeclarô) => {
+    setModo(novoModo);
+    if (novoModo === 'pf') {
+      const meu = clientes.find((c) => c.id === 'cli-meu-irpf');
+      if (meu) setClienteAtivoId(meu.id);
+    }
+  };
+
+  const handleCriarCliente = (copiarDadosMock: boolean) => {
+    const novo = novoClienteFicticio(clientes.length + 1, baseMock, {
+      copiarDadosMock,
+    });
+    setClientes((prev) => [...prev, novo]);
+    setClienteAtivoId(novo.id);
+    setModo('contador');
+  };
+
+  const handleRemoverCliente = (id: string) => {
+    if (clientes.length <= 1) return;
+    removerClienteStorage(id);
+    const restantes = clientes.filter((c) => c.id !== id);
+    setClientes(restantes);
+    if (clienteAtivoId === id && restantes.length > 0) {
+      setClienteAtivoId(restantes[0].id);
+    }
+  };
+
+  const handleLimparDemonstracao = () => {
+    limparDadosDemonstracao();
+    const semente = semearClientes();
+    setClientes(semente.clientes);
+    setClienteAtivoId(semente.ativoId);
+    setModo(semente.modo);
+  };
+
+  if (!clienteAtivo) {
+    return (
+      <div className="min-h-screen bg-[#172E22] text-[#F7F2E9] flex items-center justify-center">
+        Carregando Declarô…
+      </div>
+    );
+  }
+
+  const perfil = clienteAtivo.perfil;
+  const gastos = clienteAtivo.gastos;
+  const inconsistencias = clienteAtivo.inconsistencias;
+  const documentos = clienteAtivo.documentos;
+  const checklist = clienteAtivo.checklist;
+  const numInconsistenciasPendentes = inconsistencias.filter((i) => !i.resolvido).length;
 
   return (
     <div className="min-h-screen bg-[#172E22] text-[#F7F2E9] flex flex-col font-sans selection:bg-[#D4873F]/30 selection:text-[#F7F2E9]">
@@ -130,6 +269,18 @@ export default function App() {
         }}
         onOpenRegras={() => setRegrasModalOpen(true)}
         onOpenUpgrade={() => setCurrentTab('planos')}
+        clientSwitcher={
+          <ClientSwitcher
+            clientes={clientes}
+            clienteAtivo={clienteAtivo}
+            modo={modo}
+            onTrocarCliente={setClienteAtivoId}
+            onCriarCliente={handleCriarCliente}
+            onRemoverCliente={handleRemoverCliente}
+            onTrocarModo={handleTrocarModo}
+            onLimparDemonstracao={handleLimparDemonstracao}
+          />
+        }
       />
 
       {/* Main Content Area */}
@@ -190,7 +341,7 @@ export default function App() {
             )}
 
             {currentTab === 'simulador' && (
-              <SimuladorView />
+              <SimuladorView key={clienteAtivo.id} cliente={clienteAtivo} />
             )}
 
             {currentTab === 'checklist' && (
@@ -234,7 +385,7 @@ export default function App() {
         isOpen={onboardingOpen}
         onClose={() => setOnboardingOpen(false)}
         onComplete={(dados) => {
-          setPerfil(prev => ({ ...prev, ...dados }));
+          atualizarClienteAtivo((c) => ({ perfil: { ...c.perfil, ...dados } }));
         }}
       />
 

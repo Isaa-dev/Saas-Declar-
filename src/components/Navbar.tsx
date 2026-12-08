@@ -43,6 +43,7 @@ interface NavbarProps {
   onOpenAuth: () => void;
   onOpenRegras: () => void;
   onOpenUpgrade: () => void;
+  clientSwitcher?: React.ReactNode;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -52,7 +53,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   numInconsistenciasPendentes,
   onOpenAuth,
   onOpenRegras,
-  onOpenUpgrade
+  onOpenUpgrade,
+  clientSwitcher
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -177,6 +179,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               </>
             ) : (
               <>
+                {/* Seletor de cliente (PF / contador) */}
+                {clientSwitcher}
+
                 {/* Back to public site button */}
                 <button
                   onClick={() => onSelectTab('landing')}
@@ -248,6 +253,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-[#2A4A37] bg-[#172E22] px-4 pt-3 pb-6 space-y-2 animate-in slide-in-from-top duration-200">
+          {clientSwitcher && (
+            <div className="pb-2 flex justify-start">{clientSwitcher}</div>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => handleNavClick('landing')}
