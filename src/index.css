@@ -2,14 +2,17 @@
 
 @layer base {
   :root {
-    --color-brand-bg: #172E22;
-    --color-brand-surface: #1E3A2B;
-    --color-brand-surface-light: #254534;
-    --color-brand-border: #2A4A37;
-    --color-brand-cream: #F7F2E9;
-    --color-brand-muted: #A9BEB0;
-    --color-brand-accent: #D4873F;
-    --color-brand-accent-hover: #E5964E;
+    --color-brand-bg: #FDFBEF;
+    --color-brand-surface: #FFFFFF;
+    --color-brand-surface-light: #F5EFE0;
+    --color-brand-border: #E4DDC6;
+    --color-brand-cream: #235451;
+    --color-brand-muted: #5E6F6A;
+    --color-brand-accent: #EC5D3D;
+    --color-brand-accent-hover: #F07A5A;
+    /* Laranja escurecido só para TEXTO sobre fundo claro (4,75:1 sobre
+       #FDFBEF). O laranja #EC5D3D como texto sobre branco dá só 3,26:1. */
+    --color-brand-accent-text: #C74324;
     --color-brand-success: #22C55E;
     --color-brand-warning: #EAB308;
     --color-brand-danger: #EF4444;
@@ -46,14 +49,18 @@
 }
 
 /*
- * Guia visual Declarô (Incremento 2) — ver docs/guia-visual.md.
+ * Guia visual Declarô (Incremento 2, paleta atualizada pela Isabella em
+ * 2026-12-08) — ver docs/guia-visual.md.
  * Classes compartilhadas: em vez de cada tela repetir as mesmas dezenas
  * de utilitários do Tailwind (e divergir aos poucos), os elementos
- * principais usam estas classes. A identidade é a mesma:
- * verde escuro #172E22, superfície #1E3A2B, creme #F7F2E9, laranja #D4873F.
+ * principais usam estas classes. A identidade é a nova paleta clara:
+ * WHITE #FDFBEF (fundo principal), GREEN #235451 (texto e blocos de
+ * destaque), ORANGE #EC5D3D (acento/CTA). Superfície #FFFFFF, borda #E4DDC6.
  */
 @layer components {
-  /* Botão principal de ação/venda */
+  /* Botão principal de ação/venda — texto branco em negrito sobre o
+     laranja (3,39:1, AA para texto grande/negrito; verde sobre laranja
+     daria só 2,52:1, por isso não se usa verde aqui). */
   .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -62,12 +69,12 @@
     padding: 0.875rem 1.5rem;
     border-radius: 0.75rem;
     background-color: var(--color-brand-accent);
-    color: var(--color-brand-bg);
+    color: #FFFFFF;
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
     transition: background-color 0.15s ease, transform 0.15s ease;
     cursor: pointer;
   }
@@ -99,21 +106,22 @@
     border-color: var(--color-brand-accent);
   }
 
-  /* Botão discreto (só texto, para ações secundárias) */
+  /* Botão discreto (só texto, para ações secundárias) — laranja
+     escurecido, único tom de laranja legível como texto sobre claro. */
   .btn-ghost {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     padding: 0.5rem 0.75rem;
     border-radius: 0.5rem;
-    color: var(--color-brand-accent);
+    color: var(--color-brand-accent-text);
     font-size: 0.75rem;
     font-weight: 600;
     transition: background-color 0.15s ease;
     cursor: pointer;
   }
   .btn-ghost:hover {
-    background-color: rgb(212 135 63 / 0.12);
+    background-color: rgb(236 93 61 / 0.12);
   }
 
   /* Cartão padrão de conteúdo */
@@ -127,7 +135,7 @@
     transition: border-color 0.15s ease;
   }
   .card-hover:hover {
-    border-color: rgb(212 135 63 / 0.5);
+    border-color: rgb(236 93 61 / 0.5);
   }
 
   /* Campo de formulário padrão */
@@ -135,7 +143,7 @@
     width: 100%;
     padding: 0.625rem 0.875rem;
     border-radius: 0.75rem;
-    background-color: var(--color-brand-bg);
+    background-color: var(--color-brand-surface);
     border: 1px solid var(--color-brand-border);
     color: var(--color-brand-cream);
     font-size: 0.75rem;
@@ -146,13 +154,14 @@
     border-color: var(--color-brand-accent);
   }
 
-  /* Rótulo pequeno em maiúsculas acima de títulos de seção */
+  /* Rótulo pequeno em maiúsculas acima de títulos de seção — laranja
+     escurecido (o laranja vivo sobre claro não passa no contraste). */
   .selo {
     font-family: ui-monospace, monospace;
     font-size: 0.6875rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--color-brand-accent);
+    color: var(--color-brand-accent-text);
   }
 
   /* Texto de apoio (segundo nível de hierarquia) */
@@ -170,14 +179,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #172E22;
+  background: #FDFBEF;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2A4A37;
+  background: #D8D0B8;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #D4873F;
+  background: #EC5D3D;
 }

@@ -15,6 +15,7 @@ import {
   ItemChecklist,
   Inconsistencia,
 } from '../types';
+import type { GuiaProgresso } from '../lib/guia';
 
 export type TipoCliente = 'pessoa_fisica' | 'contador_cliente';
 
@@ -28,6 +29,8 @@ export interface Cliente {
   checklist: ItemChecklist[];
   inconsistencias: Inconsistencia[];
   criadoEm: string;
+  /** Declaração Guiada (Incremento 3) — perfil + progresso do wizard. */
+  guia?: GuiaProgresso;
 }
 
 export function novoClienteFicticio(

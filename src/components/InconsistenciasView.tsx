@@ -32,10 +32,10 @@ const InconsistenciaCard = memo(function InconsistenciaCard({
             key={item.id}
             className={`p-5 rounded-2xl border transition-all ${
               item.resolvido
-                ? 'bg-[#1E3A2B]/40 border-[#2A4A37] opacity-80'
+                ? 'bg-[#FFFFFF]/40 border-[#E4DDC6] opacity-80'
                 : item.severidade === 'alta'
-                ? 'bg-[#1E3A2B] border-[#EF4444]/60 shadow-xs'
-                : 'bg-[#1E3A2B] border-[#2A4A37]'
+                ? 'bg-[#FFFFFF] border-[#EF4444]/60 shadow-xs'
+                : 'bg-[#FFFFFF] border-[#E4DDC6]'
             }`}
           >
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -55,36 +55,36 @@ const InconsistenciaCard = memo(function InconsistenciaCard({
                     </span>
                   )}
 
-                  <span className="text-xs font-mono text-[#A9BEB0]">
+                  <span className="text-xs font-mono text-[#5E6F6A]">
                     Categoria: {item.categoria}
                   </span>
                 </div>
 
-                <h3 className="text-base font-serif font-bold text-[#F7F2E9]">
+                <h3 className="text-base font-serif font-bold text-[#235451]">
                   {item.titulo}
                 </h3>
 
-                <p className="text-xs text-[#A9BEB0] leading-relaxed">
+                <p className="text-xs text-[#5E6F6A] leading-relaxed">
                   {item.descricao}
                 </p>
 
                 {/* Impact callout */}
-                <div className="p-3 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs">
-                  <span className="text-[#D4873F] font-semibold block mb-0.5">
+                <div className="p-3 rounded-xl bg-[#FDFBEF] border border-[#E4DDC6] text-xs">
+                  <span className="text-[#C74324] font-semibold block mb-0.5">
                     Impacto Estimado na Declaração:
                   </span>
-                  <span className="text-[#F7F2E9]/90">
+                  <span className="text-[#235451]/90">
                     {item.impactoEstimado}
                   </span>
                 </div>
 
                 {/* Involved documents */}
-                <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-[#A9BEB0]">
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-[#5E6F6A]">
                   <span>Documentos vinculados:</span>
                   {item.documentosEnvolvidos.map((doc, idx) => (
                     <span
                       key={idx}
-                      className="px-2 py-0.5 rounded-md bg-[#172E22] border border-[#2A4A37] font-mono text-[#F7F2E9]"
+                      className="px-2 py-0.5 rounded-md bg-[#FDFBEF] border border-[#E4DDC6] font-mono text-[#235451]"
                     >
                       📄 {doc}
                     </span>
@@ -93,13 +93,13 @@ const InconsistenciaCard = memo(function InconsistenciaCard({
               </div>
 
               {/* Action column */}
-              <div className="flex flex-col sm:flex-row md:flex-col items-stretch md:items-end gap-2 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-[#2A4A37]">
+              <div className="flex flex-col sm:flex-row md:flex-col items-stretch md:items-end gap-2 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-[#E4DDC6]">
                 <button
                   onClick={() => onToggleResolver(item.id)}
                   className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     item.resolvido
-                      ? 'bg-[#172E22] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
-                      : 'bg-[#D4873F] hover:bg-[#E5964E] text-[#172E22] shadow-sm'
+                      ? 'bg-[#FDFBEF] text-[#5E6F6A] hover:text-[#235451] border border-[#E4DDC6]'
+                      : 'bg-[#EC5D3D] hover:bg-[#F07A5A] text-white shadow-sm'
                   }`}
                 >
                   {item.resolvido ? (
@@ -115,7 +115,7 @@ const InconsistenciaCard = memo(function InconsistenciaCard({
                   )}
                 </button>
 
-                <div className="text-[11px] text-[#A9BEB0] text-center md:text-right max-w-[180px] italic">
+                <div className="text-[11px] text-[#5E6F6A] text-center md:text-right max-w-[180px] italic">
                   {item.sugestaoAcao}
                 </div>
               </div>
@@ -153,29 +153,29 @@ export const InconsistenciasView: React.FC<InconsistenciasViewProps> = ({
       {/* Title & Advisory Tone Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-mono uppercase tracking-wider text-[#D4873F]">
+          <span className="text-xs font-mono uppercase tracking-wider text-[#C74324]">
             Prevenção de Malha Fina
           </span>
-          <h1 className="text-2xl font-serif font-bold text-[#F7F2E9]">
+          <h1 className="text-2xl font-serif font-bold text-[#235451]">
             Painel de Inconsistências
           </h1>
-          <p className="text-xs text-[#A9BEB0] mt-1">
+          <p className="text-xs text-[#5E6F6A] mt-1">
             Encontramos possíveis divergências ou requisitos pendentes. Confira cada item antes de transmitir sua declaração oficial.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="px-3.5 py-1.5 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] text-xs font-mono text-[#A9BEB0]">
+          <div className="px-3.5 py-1.5 rounded-xl bg-[#FFFFFF] border border-[#E4DDC6] text-xs font-mono text-[#5E6F6A]">
             Pendentes: <strong className="text-[#EF4444]">{totalPendentes}</strong>
           </div>
         </div>
       </div>
 
       {/* Advisory Tone Box */}
-      <div className="p-4 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] flex items-start gap-3">
-        <Info className="w-5 h-5 text-[#D4873F] shrink-0 mt-0.5" />
-        <div className="text-xs text-[#A9BEB0] space-y-1">
-          <p className="text-[#F7F2E9] font-medium">
+      <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#E4DDC6] flex items-start gap-3">
+        <Info className="w-5 h-5 text-[#C74324] shrink-0 mt-0.5" />
+        <div className="text-xs text-[#5E6F6A] space-y-1">
+          <p className="text-[#235451] font-medium">
             Tom orientativo e neutro do Declarô:
           </p>
           <p>
@@ -192,8 +192,8 @@ export const InconsistenciasView: React.FC<InconsistenciasViewProps> = ({
           onClick={() => setFiltro('todas')}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
             filtro === 'todas'
-              ? 'bg-[#D4873F] text-[#172E22] font-bold'
-              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
+              ? 'bg-[#EC5D3D] text-white font-bold'
+              : 'bg-[#FFFFFF] text-[#5E6F6A] hover:text-[#235451] border border-[#E4DDC6]'
           }`}
         >
           Todas ({inconsistencias.length})
@@ -204,8 +204,8 @@ export const InconsistenciasView: React.FC<InconsistenciasViewProps> = ({
           onClick={() => setFiltro('pendentes')}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
             filtro === 'pendentes'
-              ? 'bg-[#D4873F] text-[#172E22] font-bold'
-              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
+              ? 'bg-[#EC5D3D] text-white font-bold'
+              : 'bg-[#FFFFFF] text-[#5E6F6A] hover:text-[#235451] border border-[#E4DDC6]'
           }`}
         >
           Pendentes ({totalPendentes})
@@ -216,8 +216,8 @@ export const InconsistenciasView: React.FC<InconsistenciasViewProps> = ({
           onClick={() => setFiltro('resolvidas')}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
             filtro === 'resolvidas'
-              ? 'bg-[#D4873F] text-[#172E22] font-bold'
-              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
+              ? 'bg-[#EC5D3D] text-white font-bold'
+              : 'bg-[#FFFFFF] text-[#5E6F6A] hover:text-[#235451] border border-[#E4DDC6]'
           }`}
         >
           Resolvidas ({inconsistencias.length - totalPendentes})

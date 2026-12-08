@@ -223,6 +223,131 @@ assert(loadIndice() === null, 'limpar demonstração apaga o índice');
 assert(storageStub.getItem('app:outra-chave') === 'manter', 'limpar demonstração preserva chaves fora do prefixo declaro:');
 assert(storageStub.keys().filter((k) => k.startsWith('declaro:')).length === 0, 'nenhuma chave declaro:* restante');
 
+console.log('\n== score.ts — Score de Malha Fina ==');
+const { calcularScore, nivelDoScore } = await import('../src/lib/score.ts');
+const { simularCenario, cenariosProntos, tetoPgbl: tetoPgblFn } = await import('../src/lib/otimizador.ts');
+const { gerarChecklistGuia, roteiroDaGuia, PERFIS_DECLARACAO } = await import('../src/lib/guia.ts');
+
+function clienteScoreBase(): never {
+  return {
+    id: 'cli-teste',
+    tipo: 'pessoa_fisica',
+    nomeExibicao: 'Teste (fictício)',
+    perfil: { nome: 'Teste', dependentes: [] },
+    gastos: [],
+    documentos: [
+      {
+        id: 'doc-1',
+        tipo: 'informe_rendimento',
+        statusProcessamento: 'concluido',
+        camposExtraidos: { valorPrincipal: 168400 },
+      },
+    ],
+    checklist: [{ id: 'c1', status: 'concluido' }],
+    inconsistencias: [],
+    criadoEm: '2026-12-08',
+  } as never;
+}
+
+const clienteLimpo = clienteScoreBase();
+const scoreLimpo = calcularScore(clienteLimpo);
+assert(scoreLimpo.score === 100, 'cliente limpo → score 100');
+assert(scoreLimpo.nivel === 'Baixo', 'cliente limpo → risco Baixo');
+assert(scoreLimpo.fatores.length === 0, 'cliente limpo → nenhum fator');
+
+const clienteRisco = clienteScoreBase();
+(clienteRisco as never as { inconsistencias: unknown[] }).inconsistencias = [
+  { id: 'i1', severidade: 'alta', resolvido: false },
+  { id: 'i2', severidade: 'moderada', resolvido: false },
+];
+(clienteRisco as never as { checklist: unknown[] }).checklist = [
+  { id: 'c1', status: 'faltando' },
+  { id: 'c2', status: 'pendente' },
+  { id: 'c3', status: 'pendente' },
+];
+(clienteRisco as never as { documentos: unknown[] }).documentos = [];
+(clienteRisco as never as { perfil: { dependentes: unknown[] } }).perfil.dependentes = [
+  { id: 'd1', rendimentoProprio: true },
+];
+(clienteRisco as never as { gastos: unknown[] }).gastos = [{ id: 'g1', status: 'em_revisao' }];
+const scoreRisco = calcularScore(clienteRisco);
+// 15 (alta) + 8 (moderada) + 6 (faltando) + 6 (2× pendente) + 12 (sem informe)
+// + 8 (dependente c/ rendimento) + 5 (gasto em revisão) = 60 → score 40
+assert(scoreRisco.score === 40, 'cliente de risco → score 40', `obtido ${scoreRisco.score}`);
+assert(scoreRisco.nivel === 'Alto', 'cliente de risco → risco Alto');
+assert(scoreRisco.fatores.length === 7, 'cliente de risco → 7 fatores');
+
+const clienteResolvido = JSON.parse(JSON.stringify(clienteRisco)) as never;
+(
+  clienteResolvido as never as { inconsistencias: { resolvido: boolean }[] }
+).inconsistencias[0].resolvido = true;
+const scoreResolvido = calcularScore(clienteResolvido);
+assert(scoreResolvido.score === 55, 'resolver a inconsistência grave sobe o score para 55', `obtido ${scoreResolvido.score}`);
+assert(scoreResolvido.nivel === 'Médio', 'score 55 → risco Médio');
+assert(nivelDoScore(80) === 'Baixo' && nivelDoScore(79) === 'Médio' && nivelDoScore(54) === 'Alto', 'limites de nível: 80 Baixo / 79 Médio / 54 Alto');
+
+// Proporções fora do padrão (renda estimada pelo informe: R$ 100.000)
+const clienteProporcao = clienteScoreBase();
+(clienteProporcao as never as { documentos: unknown[] }).documentos = [
+  { id: 'doc-1', tipo: 'informe_rendimento', statusProcessamento: 'concluido', camposExtraidos: { valorPrincipal: 100000 } },
+];
+(clienteProporcao as never as { gastos: unknown[] }).gastos = [
+  { id: 'g1', categoria: 'Saúde', status: 'confirmado', valor: 30000 },
+  { id: 'g2', categoria: 'Previdência PGBL', status: 'confirmado', valor: 15000 },
+];
+const scoreProp = calcularScore(clienteProporcao);
+// saúde 30% da renda (−8) + PGBL 15% > 12% (−5) = 13 → score 87
+assert(scoreProp.score === 87, 'saúde 30% da renda + PGBL acima do teto → score 87', `obtido ${scoreProp.score}`);
+
+console.log('\n== otimizador.ts — Otimizador "E se…" ==');
+assertBRL(tetoPgblFn(168400), 20208, 'teto PGBL: 12% de R$ 168.400');
+const prontos = cenariosProntos(EXEMPLO_TESTE);
+assert(prontos.find((c) => c.id === 'pgbl-teto')?.pgblExtra === 5208, 'cenário PGBL até o teto: extra de R$ 5.208');
+assert(prontos.length === 5, '5 cenários prontos');
+
+const rPgbl = simularCenario(EXEMPLO_TESTE, prontos.find((c) => c.id === 'pgbl-teto')!);
+assert(rPgbl.ganhoAdicional > 0, 'aporte PGBL até o teto aumenta a restituição', `ganho ${rPgbl.ganhoAdicional.toFixed(2)}`);
+assert(rPgbl.retornoPorReal > 0 && rPgbl.retornoPorReal <= 0.275 + 1e-9, 'retorno do PGBL é a alíquota marginal (27,5%)');
+assert(rPgbl.impostoDepois < rPgbl.impostoAntes, 'aporte PGBL reduz o imposto');
+
+const rDoacao = simularCenario(EXEMPLO_TESTE, {
+  id: 'doacao-teste', titulo: 't', descricao: '', pgblExtra: 0, saudeExtra: 0, educacaoExtra: 0, doacaoExtra: 1000,
+});
+assertBRL(rDoacao.ganhoAdicional, 1000, 'doação de R$ 1.000 abate R$ 1.000 do imposto (abaixo do teto de 6%)');
+assertBRL(rDoacao.retornoPorReal, 1, 'doação dentro do teto: retorno de R$ 1 por real');
+
+const rDoacaoGrande = simularCenario(EXEMPLO_TESTE, {
+  id: 'doacao-grande', titulo: 't', descricao: '', pgblExtra: 0, saudeExtra: 0, educacaoExtra: 0, doacaoExtra: 100000,
+});
+assertBRL(rDoacaoGrande.ganhoAdicional, 0.06 * 23008.44, 'doação gigante é limitada a 6% do imposto devido');
+
+const rZero = simularCenario(EXEMPLO_TESTE, {
+  id: 'zero', titulo: 't', descricao: '', pgblExtra: 0, saudeExtra: 0, educacaoExtra: 0, doacaoExtra: 0,
+});
+assert(rZero.ganhoAdicional === 0 && rZero.aporteTotal === 0, 'cenário sem aporte → ganho zero');
+
+const rCombinado = simularCenario(EXEMPLO_TESTE, prontos.find((c) => c.id === 'combinado')!);
+assert(rCombinado.ganhoAdicional > rPgbl.ganhoAdicional, 'combinado (PGBL + doação) ganha mais que só PGBL');
+
+console.log('\n== guia.ts — Declaração Guiada ==');
+assert(PERFIS_DECLARACAO.length === 5, '5 perfis de declaração (CLT, autônomo, MEI, investidor, misto)');
+assert(roteiroDaGuia('clt').length === 3, 'roteiro CLT tem 3 passos');
+assert(roteiroDaGuia('mei')[0].includes('PF e PJ'), 'roteiro MEI fala de separar PF e PJ');
+
+const itensMei = gerarChecklistGuia('mei', ['saude'], []);
+assert(itensMei.length === 4, 'guia MEI + saúde gera 4 itens (3 do perfil + 1 dedução)');
+assert(itensMei.some((i) => i.titulo.includes('DAS')), 'guia MEI inclui o DAS');
+assert(itensMei.every((i) => i.status === 'pendente'), 'itens gerados começam pendentes');
+
+const itensSemDuplicar = gerarChecklistGuia('mei', ['saude'], [
+  { titulo: 'Comprovantes de DAS pago no ano (MEI)' },
+] as never);
+assert(
+  itensSemDuplicar.length === 3 && !itensSemDuplicar.some((i) => i.titulo.includes('DAS')),
+  'gerar checklist não duplica título que já existe',
+);
+assert(gerarChecklistGuia('investidor', [], []).some((i) => i.titulo.includes('corretora')), 'guia investidor inclui informe de corretora');
+
 console.log(`\n${pass} passaram, ${fail} falharam.`);
 if (fail > 0) {
   console.log('Falhas:', falhas.join(' | '));
