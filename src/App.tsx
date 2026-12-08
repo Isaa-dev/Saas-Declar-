@@ -40,6 +40,9 @@ const PlanosView = lazy(() =>
 const PerfilView = lazy(() =>
   import('./components/PerfilView').then((m) => ({ default: m.PerfilView })),
 );
+const GuiaDeclaracao = lazy(() =>
+  import('./components/GuiaDeclaracao').then((m) => ({ default: m.GuiaDeclaracao })),
+);
 import { AuthModal } from './components/AuthModal';
 import { OnboardingModal } from './components/OnboardingModal';
 import { RegrasEngineModal } from './components/RegrasEngineModal';
@@ -67,6 +70,7 @@ import {
   DocumentoUpload,
   ItemChecklist
 } from './types';
+import type { GuiaProgresso } from './lib/guia';
 
 // Incremento 1: estado por cliente (PF + contador), persistido em
 // localStorage namespaced por cliente. Só dados fictícios/de demonstração.
@@ -113,10 +117,10 @@ function CarregandoTela() {
     <div
       role="status"
       aria-live="polite"
-      className="flex flex-col items-center justify-center gap-3 py-24 text-[#A9BEB0]"
+      className="flex flex-col items-center justify-center gap-3 py-24 text-[#5E6F6A]"
     >
       <div
-        className="w-8 h-8 rounded-full border-2 border-[#2A4A37] border-t-[#D4873F] animate-spin"
+        className="w-8 h-8 rounded-full border-2 border-[#E4DDC6] border-t-[#EC5D3D] animate-spin"
         aria-hidden="true"
       />
       <span className="text-xs">Carregando tela…</span>
@@ -160,6 +164,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'login' | 'cadastro'>('login');
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [regrasModalOpen, setRegrasModalOpen] = useState(false);
+  const [guiaOpen, setGuiaOpen] = useState(false);
 
   // Atualiza SOMENTE o cliente ativo — nunca mistura dados entre clientes.
   // useCallback: as views memoizadas não recebem uma função nova a cada
@@ -320,9 +325,24 @@ export default function App() {
     setModo(semente.modo);
   }, []);
 
+  // Declaração Guiada (Incremento 3): salva o perfil/progresso e os itens
+  // gerados no cliente ativo — a persistência existente (localStorage)
+  // grava tudo na próxima batida do debounce.
+  const handleConcluirGuia = useCallback(
+    (guia: GuiaProgresso, novosItens: ItemChecklist[]) => {
+      atualizarClienteAtivo((c) => ({
+        guia,
+        checklist: [...c.checklist, ...novosItens],
+      }));
+      setGuiaOpen(false);
+      setCurrentTab('checklist');
+    },
+    [atualizarClienteAtivo],
+  );
+
   if (!clienteAtivo) {
     return (
-      <div className="min-h-screen bg-[#172E22] text-[#F7F2E9] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FDFBEF] text-[#235451] flex items-center justify-center">
         Carregando Declarô…
       </div>
     );
@@ -339,7 +359,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[#172E22] text-[#F7F2E9] flex flex-col font-sans selection:bg-[#D4873F]/30 selection:text-[#F7F2E9]">
+    <div className="min-h-screen bg-[#FDFBEF] text-[#235451] flex flex-col font-sans selection:bg-[#EC5D3D]/30 selection:text-[#235451]">
       {/* Top Navigation */}
       <Navbar
         currentTab={currentTab}
@@ -387,9 +407,11 @@ export default function App() {
                 inconsistencias={inconsistencias}
                 documentos={documentos}
                 checklist={checklist}
+                guia={clienteAtivo.guia ?? null}
                 onNavigate={setCurrentTab}
                 onOpenRegras={() => setRegrasModalOpen(true)}
                 onOpenOnboarding={() => setOnboardingOpen(true)}
+                onAbrirGuia={() => setGuiaOpen(true)}
               />
             )}
 
@@ -421,7 +443,9 @@ export default function App() {
             {currentTab === 'raiox' && (
               <RaioXView
                 gastos={gastos}
+                cliente={clienteAtivo}
                 onOpenRegras={() => setRegrasModalOpen(true)}
+                onNavigate={setCurrentTab}
               />
             )}
 
@@ -479,6 +503,15 @@ export default function App() {
         isOpen={regrasModalOpen}
         onClose={() => setRegrasModalOpen(false)}
       />
+
+      <Suspense fallback={<CarregandoTela />}>
+        <GuiaDeclaracao
+          isOpen={guiaOpen}
+          cliente={clienteAtivo}
+          onClose={() => setGuiaOpen(false)}
+          onConcluir={handleConcluirGuia}
+        />
+      </Suspense>
     </div>
   );
 }

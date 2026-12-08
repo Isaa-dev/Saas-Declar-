@@ -29,7 +29,7 @@ const ChecklistRow = memo(function ChecklistRow({
 
           <div
             key={item.id}
-            className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#254534]/40 transition-colors"
+            className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#EFE8D3]/40 transition-colors"
           >
             <div className="flex items-start gap-3.5 flex-1">
               {/* Status Icon */}
@@ -53,39 +53,39 @@ const ChecklistRow = memo(function ChecklistRow({
 
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-xs sm:text-sm font-semibold text-[#F7F2E9]">
+                  <h3 className="text-xs sm:text-sm font-semibold text-[#235451]">
                     {item.titulo}
                   </h3>
-                  <span className="text-[10px] px-2 py-0.5 rounded-sm bg-[#172E22] border border-[#2A4A37] text-[#A9BEB0]">
+                  <span className="text-[10px] px-2 py-0.5 rounded-sm bg-[#FDFBEF] border border-[#E4DDC6] text-[#5E6F6A]">
                     {item.categoria}
                   </span>
                 </div>
 
-                <p className="text-xs text-[#A9BEB0]">
+                <p className="text-xs text-[#5E6F6A]">
                   {item.descricao}
                 </p>
 
                 {item.documentoVinculado && (
-                  <div className="text-[11px] font-mono text-[#D4873F] flex items-center gap-1 pt-1">
+                  <div className="text-[11px] font-mono text-[#C74324] flex items-center gap-1 pt-1">
                     <FileText className="w-3.5 h-3.5" />
                     <span>Vinculado: {item.documentoVinculado}</span>
                   </div>
                 )}
 
-                <div className="text-[11px] text-[#A9BEB0] pt-0.5">
-                  <strong className="text-[#F7F2E9]/90">Ação recomendada:</strong> {item.acaoRecomendada}
+                <div className="text-[11px] text-[#5E6F6A] pt-0.5">
+                  <strong className="text-[#235451]/90">Ação recomendada:</strong> {item.acaoRecomendada}
                 </div>
               </div>
             </div>
 
             {/* Quick Action Button to Toggle Status */}
-            <div className="flex sm:flex-col items-center sm:items-end justify-between shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#2A4A37]">
+            <div className="flex sm:flex-col items-center sm:items-end justify-between shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E4DDC6]">
               <button
                 onClick={() => onToggleStatus(item.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   item.status === 'concluido'
-                    ? 'bg-[#172E22] hover:bg-[#254534] text-[#A9BEB0] border border-[#2A4A37]'
-                    : 'bg-[#D4873F] hover:bg-[#E5964E] text-[#172E22]'
+                    ? 'bg-[#FDFBEF] hover:bg-[#EFE8D3] text-[#5E6F6A] border border-[#E4DDC6]'
+                    : 'bg-[#EC5D3D] hover:bg-[#F07A5A] text-white'
                 }`}
               >
                 {item.status === 'concluido' ? 'Alterar para Pendente' : 'Marcar como Concluído'}
@@ -125,13 +125,13 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-mono uppercase tracking-wider text-[#D4873F]">
+          <span className="text-xs font-mono uppercase tracking-wider text-[#C74324]">
             Controle de Documentação Obrigatória
           </span>
-          <h1 className="text-2xl font-serif font-bold text-[#F7F2E9]">
+          <h1 className="text-2xl font-serif font-bold text-[#235451]">
             Checklist Dinâmico do IRPF
           </h1>
-          <p className="text-xs text-[#A9BEB0] mt-1">
+          <p className="text-xs text-[#5E6F6A] mt-1">
             Acompanhe cada comprovante e informe necessário para não deixar nada de fora.
           </p>
         </div>
@@ -139,7 +139,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={onNavigateToUpload}
-            className="px-4 py-2 rounded-xl bg-[#D4873F] hover:bg-[#E5964E] text-[#172E22] font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#EC5D3D] hover:bg-[#F07A5A] text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <span>Anexar Novo Documento</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -155,8 +155,8 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
           onClick={() => setFiltro('todos')}
           className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
             filtro === 'todos'
-              ? 'bg-[#D4873F] text-[#172E22] font-bold'
-              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
+              ? 'bg-[#EC5D3D] text-white font-bold'
+              : 'bg-[#FFFFFF] text-[#5E6F6A] hover:text-[#235451] border border-[#E4DDC6]'
           }`}
         >
           Todos ({itens.length})
@@ -168,8 +168,8 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
           onClick={() => setFiltro('concluido')}
           className={`px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
             filtro === 'concluido'
-              ? 'bg-[#22C55E] text-[#172E22] font-bold'
-              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
+              ? 'bg-[#22C55E] text-white font-bold'
+              : 'bg-[#FFFFFF] text-[#5E6F6A] hover:text-[#235451] border border-[#E4DDC6]'
           }`}
         >
           <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" />
@@ -182,8 +182,8 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
           onClick={() => setFiltro('pendente')}
           className={`px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
             filtro === 'pendente'
-              ? 'bg-[#EAB308] text-[#172E22] font-bold'
-              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
+              ? 'bg-[#EAB308] text-white font-bold'
+              : 'bg-[#FFFFFF] text-[#5E6F6A] hover:text-[#235451] border border-[#E4DDC6]'
           }`}
         >
           <AlertTriangle className="w-3.5 h-3.5 text-[#EAB308]" />
@@ -197,7 +197,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
           className={`px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
             filtro === 'faltando'
               ? 'bg-[#EF4444] text-white font-bold'
-              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
+              : 'bg-[#FFFFFF] text-[#5E6F6A] hover:text-[#235451] border border-[#E4DDC6]'
           }`}
         >
           <XCircle className="w-3.5 h-3.5 text-[#EF4444]" />
@@ -211,7 +211,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
           <div className="w-12 h-12 mx-auto rounded-2xl bg-[#22C55E]/15 text-[#22C55E] flex items-center justify-center">
             <CheckCircle2 className="w-6 h-6" />
           </div>
-          <h3 className="text-sm font-serif font-bold text-[#F7F2E9]">
+          <h3 className="text-sm font-serif font-bold text-[#235451]">
             {filtro === 'todos' ? 'Checklist vazio' : 'Nada por aqui neste filtro'}
           </h3>
           <p className="texto-apoio max-w-sm mx-auto">
@@ -226,7 +226,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
           )}
         </div>
       ) : (
-        <div className="border border-[#2A4A37] rounded-2xl overflow-hidden bg-[#1E3A2B] divide-y divide-[#2A4A37]">
+        <div className="border border-[#E4DDC6] rounded-2xl overflow-hidden bg-[#FFFFFF] divide-y divide-[#E4DDC6]">
           {itensFiltrados.map((item) => (
             <ChecklistRow key={item.id} item={item} onToggleStatus={onToggleStatus} />
           ))}
