@@ -78,7 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const isLanding = currentTab === 'landing';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#172E22]/95 backdrop-blur-md border-b border-[#2A4A37]">
+    <header className="sticky top-0 z-40 w-full bg-[#235451]/95 backdrop-blur-md border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Brand Logo - click takes to landing */}
@@ -86,41 +86,41 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => onSelectTab('landing')} 
             className="cursor-pointer group flex items-center"
           >
-            <Logo size="md" showSubtitle />
+            <Logo size="md" showSubtitle variant="light" />
           </div>
 
           {/* Desktop Nav Items */}
           {isLanding ? (
             /* Public Landing Page Nav */
-            <nav className="hidden lg:flex items-center gap-6 text-xs font-semibold text-[#A9BEB0]">
+            <nav className="hidden lg:flex items-center gap-6 text-xs font-semibold text-[#C9D6D2]">
               <button
                 onClick={() => onSelectTab('landing')}
-                className="text-[#F7F2E9] hover:text-[#D97D36] transition-colors cursor-pointer"
+                className="text-white hover:text-[#FFFFFF]/80 transition-colors cursor-pointer"
               >
                 Início
               </button>
               <button
                 onClick={() => onSelectTab('simulador')}
-                className="hover:text-[#F7F2E9] transition-colors cursor-pointer"
+                className="hover:text-white transition-colors cursor-pointer"
               >
                 Simulador IRPF
               </button>
               <button
                 onClick={() => onSelectTab('raiox')}
-                className="hover:text-[#F7F2E9] transition-colors cursor-pointer flex items-center gap-1 text-[#D97D36]"
+                className="hover:text-white transition-colors cursor-pointer flex items-center gap-1 text-white"
               >
-                <Zap className="w-3.5 h-3.5 fill-[#D97D36]" />
+                <Zap className="w-3.5 h-3.5 fill-[#EC5D3D]" />
                 <span>Raio-X da Declaração</span>
               </button>
               <button
                 onClick={() => onSelectTab('planos')}
-                className="hover:text-[#F7F2E9] transition-colors cursor-pointer"
+                className="hover:text-white transition-colors cursor-pointer"
               >
                 Planos & Preços
               </button>
               <button
                 onClick={onOpenRegras}
-                className="hover:text-[#F7F2E9] transition-colors cursor-pointer flex items-center gap-1"
+                className="hover:text-white transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Scale className="w-3.5 h-3.5 text-[#22C55E]" />
                 <span>Regras da Receita</span>
@@ -139,11 +139,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                     className={`relative px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                       link.highlight
                         ? isActive
-                          ? 'bg-[#D97D36] text-[#172E22] font-bold shadow-sm'
-                          : 'text-[#D97D36] bg-[#D97D36]/10 hover:bg-[#D97D36]/20'
+                          ? 'bg-[#EC5D3D] text-white font-bold shadow-sm'
+                          : 'text-[#FFFFFF] bg-white/10 hover:bg-white/20'
                         : isActive
-                        ? 'bg-[#1E3A2B] text-[#F7F2E9] border border-[#2A4A37]'
-                        : 'text-[#A9BEB0] hover:text-[#F7F2E9] hover:bg-[#1E3A2B]/60'
+                        ? 'bg-[#FFFFFF] text-[#235451] border border-[#E5E5E0]'
+                        : 'text-[#C9D6D2] hover:text-white hover:bg-white/10'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -165,13 +165,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               <>
                 <button
                   onClick={onOpenAuth}
-                  className="px-3.5 py-2 text-xs font-semibold text-[#F7F2E9] hover:text-[#D97D36] transition-colors cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-semibold text-white hover:text-[#FFFFFF]/80 transition-colors cursor-pointer"
                 >
                   Entrar
                 </button>
                 <button
                   onClick={() => onSelectTab('dashboard')}
-                  className="px-4 py-2 rounded-xl bg-[#D97D36] hover:bg-[#E5964E] text-[#172E22] text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#EC5D3D] hover:bg-[#F07A5A] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Acessar Painel</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -186,7 +186,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   onClick={() => onSelectTab('landing')}
                   title="Ver Site Institucional"
-                  className="px-2.5 py-1.5 rounded-lg text-xs text-[#A9BEB0] hover:text-[#F7F2E9] hover:bg-[#1E3A2B] border border-[#2A4A37] flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-xs text-[#FFFFFF] hover:text-white hover:bg-white/10 border border-white/25 flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Home className="w-3.5 h-3.5" />
                   <span className="hidden xl:inline">Site</span>
@@ -196,7 +196,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {perfil.planoAtual === 'gratis' ? (
                   <button
                     onClick={onOpenUpgrade}
-                    className="px-3 py-1.5 rounded-lg bg-[#D97D36]/15 border border-[#D97D36]/40 hover:bg-[#D97D36]/25 text-[#D97D36] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/30 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     <Crown className="w-3.5 h-3.5" />
                     <span>Assinar Premium</span>
@@ -204,7 +204,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 ) : (
                   <button
                     onClick={() => onSelectTab('planos')}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#22C55E] text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/30 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer"
                   >
                     <Crown className="w-3.5 h-3.5" />
                     <span className="capitalize">{perfil.planoAtual}</span>
@@ -216,15 +216,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => onSelectTab('perfil')}
                   className={`p-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-2 ${
                     currentTab === 'perfil'
-                      ? 'border-[#D97D36] bg-[#1E3A2B]'
-                      : 'border-[#2A4A37] hover:border-[#D97D36]/50 bg-[#172E22]'
+                      ? 'border-[#EC5D3D] bg-[#FFFFFF]'
+                      : 'border-white/25 hover:border-white/50 bg-white/10'
                   }`}
                   title="Meu Perfil"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-[#1E3A2B] text-[#D97D36] font-bold text-xs flex items-center justify-center border border-[#2A4A37]">
+                  <div className="w-7 h-7 rounded-lg bg-[#FFFFFF] text-[#C74324] font-bold text-xs flex items-center justify-center border border-[#E5E5E0]">
                     {perfil.nome ? perfil.nome[0] : 'L'}
                   </div>
-                  <span className="text-xs font-medium text-[#F7F2E9] max-w-[90px] truncate hidden md:inline">
+                  <span className="text-xs font-medium text-white max-w-[90px] truncate hidden md:inline">
                     {perfil.nome ? perfil.nome.split(' ')[0] : 'Lucas'}
                   </span>
                 </button>
@@ -236,13 +236,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex lg:hidden items-center gap-2">
             <button
               onClick={() => onSelectTab('dashboard')}
-              className="px-2.5 py-1 rounded-md bg-[#D97D36] text-[#172E22] text-xs font-bold"
+              className="px-2.5 py-1 rounded-md bg-[#EC5D3D] text-white text-xs font-bold"
             >
               Painel
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-[#A9BEB0] hover:text-[#F7F2E9] hover:bg-[#1E3A2B]"
+              className="p-2 rounded-lg text-[#FFFFFF] hover:text-white hover:bg-white/10"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -252,7 +252,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-[#2A4A37] bg-[#172E22] px-4 pt-3 pb-6 space-y-2 animate-in slide-in-from-top duration-200">
+        <div className="lg:hidden border-t border-white/10 bg-[#235451] px-4 pt-3 pb-6 space-y-2 animate-in slide-in-from-top duration-200">
           {clientSwitcher && (
             <div className="pb-2 flex justify-start">{clientSwitcher}</div>
           )}
@@ -261,8 +261,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => handleNavClick('landing')}
               className={`p-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 ${
                 currentTab === 'landing'
-                  ? 'bg-[#1E3A2B] text-[#D97D36] border border-[#D97D36]'
-                  : 'bg-[#1E3A2B]/40 text-[#A9BEB0] border border-[#2A4A37]'
+                  ? 'bg-[#FFFFFF] text-[#C74324] border border-[#EC5D3D]'
+                  : 'bg-white/10 text-[#C9D6D2] border border-white/15'
               }`}
             >
               <Home className="w-4 h-4" />
@@ -278,8 +278,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => handleNavClick(link.id)}
                   className={`p-2.5 rounded-xl text-xs font-semibold flex items-center justify-between ${
                     isActive
-                      ? 'bg-[#1E3A2B] text-[#D97D36] border border-[#D97D36]'
-                      : 'bg-[#1E3A2B]/40 text-[#A9BEB0] border border-[#2A4A37]'
+                      ? 'bg-[#FFFFFF] text-[#C74324] border border-[#EC5D3D]'
+                      : 'bg-white/10 text-[#C9D6D2] border border-white/15'
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -296,16 +296,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </div>
 
-          <div className="pt-3 border-t border-[#2A4A37] flex flex-col gap-2">
+          <div className="pt-3 border-t border-white/10 flex flex-col gap-2">
             <button
               onClick={() => handleNavClick('planos')}
-              className="w-full py-2.5 px-3 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] text-xs text-[#F7F2E9] flex items-center justify-between font-medium"
+              className="w-full py-2.5 px-3 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] text-xs text-[#235451] flex items-center justify-between font-medium"
             >
               <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-[#D97D36]" />
+                <CreditCard className="w-4 h-4 text-[#C74324]" />
                 <span>Planos & Assinatura</span>
               </div>
-              <span className="text-[11px] text-[#D97D36] uppercase font-bold">Ver</span>
+              <span className="text-[11px] text-[#C74324] uppercase font-bold">Ver</span>
             </button>
 
             <button
@@ -313,9 +313,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 setMobileMenuOpen(false);
                 onOpenRegras();
               }}
-              className="w-full py-2.5 px-3 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs text-[#A9BEB0] flex items-center gap-2"
+              className="w-full py-2.5 px-3 rounded-xl bg-white/10 border border-white/15 text-xs text-[#FFFFFF] flex items-center gap-2"
             >
-              <Scale className="w-4 h-4 text-[#D97D36]" />
+              <Scale className="w-4 h-4 text-[#C74324]" />
               <span>Entenda o Motor de Regras Tributárias</span>
             </button>
           </div>

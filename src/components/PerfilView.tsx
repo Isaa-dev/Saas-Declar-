@@ -12,6 +12,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { PerfilUsuario, Dependente } from '../types';
+import { formatarBRL, mascararCpf, validarCpf } from '../lib/format';
 
 interface PerfilViewProps {
   perfil: PerfilUsuario;
@@ -35,9 +36,24 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
   const [novoDepNasc, setNovoDepNasc] = useState('2018-05-10');
   const [novoDepRendimento, setNovoDepRendimento] = useState(false);
   const [novoDepValorRend, setNovoDepValorRend] = useState('');
+  const [erroPerfil, setErroPerfil] = useState('');
+  const [erroDep, setErroDep] = useState('');
 
   const handleSalvarTudo = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!nome.trim()) {
+      setErroPerfil('Informe o nome completo.');
+      return;
+    }
+    if (!validarCpf(cpf)) {
+      setErroPerfil('Informe um CPF válido com 11 dígitos.');
+      return;
+    }
+    if (!email.trim()) {
+      setErroPerfil('Informe um e-mail válido.');
+      return;
+    }
+    setErroPerfil('');
     const atualizado: PerfilUsuario = {
       ...perfil,
       nome,
@@ -58,7 +74,19 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
 
   const handleAdicionarDependente = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!novoDepNome || !novoDepCpf) return;
+    if (!novoDepNome.trim()) {
+      setErroDep('Informe o nome do dependente.');
+      return;
+    }
+    if (!validarCpf(novoDepCpf)) {
+      setErroDep('Informe um CPF válido com 11 dígitos para o dependente.');
+      return;
+    }
+    if (novoDepRendimento && novoDepValorRend && Number(novoDepValorRend) < 0) {
+      setErroDep('O rendimento do dependente não pode ser negativo.');
+      return;
+    }
+    setErroDep('');
 
     const novo: Dependente = {
       id: `dep-${Date.now()}`,
@@ -81,15 +109,15 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
   return (
     <div className="space-y-6 max-w-4xl mx-auto animate-in fade-in duration-300">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#2A4A37] gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#E5E5E0] gap-3">
         <div>
-          <span className="text-xs font-mono uppercase tracking-wider text-[#D4873F]">
+          <span className="text-xs font-mono uppercase tracking-wider text-[#C74324]">
             Cadastro do Contribuinte
           </span>
-          <h1 className="text-2xl font-serif font-bold text-[#F7F2E9]">
+          <h1 className="text-2xl font-serif font-bold text-[#235451]">
             Perfil & Configurações Fiscais
           </h1>
-          <p className="text-xs text-[#A9BEB0] mt-1">
+          <p className="text-xs text-[#5E6F6A] mt-1">
             Atualize seus dados pessoais e a relação de dependentes que impactam no cálculo do IRPF.
           </p>
         </div>
@@ -104,88 +132,94 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
 
       <form onSubmit={handleSalvarTudo} className="space-y-6">
         {/* DADOS PESSOAIS */}
-        <div className="p-6 rounded-2xl bg-[#1E3A2B] border border-[#2A4A37] space-y-4">
-          <h3 className="text-sm font-serif font-bold text-[#F7F2E9] flex items-center gap-2">
-            <User className="w-4 h-4 text-[#D4873F]" />
+        <div className="p-6 rounded-2xl bg-[#FFFFFF] border border-[#E5E5E0] space-y-4">
+          <h3 className="text-sm font-serif font-bold text-[#235451] flex items-center gap-2">
+            <User className="w-4 h-4 text-[#C74324]" />
             Dados Cadastrais do Titular
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="perfil-nome" className="block text-xs font-medium text-[#5E6F6A] mb-1">
                 Nome Completo
               </label>
               <input
+                id="perfil-nome"
                 type="text"
                 required
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] text-xs text-[#235451] focus:outline-hidden focus:border-[#EC5D3D]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="perfil-cpf" className="block text-xs font-medium text-[#5E6F6A] mb-1">
                 CPF Oficial
               </label>
               <input
+                id="perfil-cpf"
                 type="text"
                 required
+                inputMode="numeric"
                 value={cpf}
                 onChange={(e) => setCpf(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs font-mono text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] text-xs font-mono text-[#235451] focus:outline-hidden focus:border-[#EC5D3D]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="perfil-email" className="block text-xs font-medium text-[#5E6F6A] mb-1">
                 E-mail para Notificações Fiscais
               </label>
               <input
+                id="perfil-email"
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] text-xs text-[#235451] focus:outline-hidden focus:border-[#EC5D3D]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="perfil-telefone" className="block text-xs font-medium text-[#5E6F6A] mb-1">
                 Telefone / WhatsApp (2FA)
               </label>
               <input
+                id="perfil-telefone"
                 type="text"
                 required
                 value={telefone}
                 onChange={(e) => setTelefone(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs text-[#F7F2E9] font-mono focus:outline-hidden focus:border-[#D4873F]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] text-xs text-[#235451] font-mono focus:outline-hidden focus:border-[#EC5D3D]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="perfil-ocupacao" className="block text-xs font-medium text-[#5E6F6A] mb-1">
                 Ocupação Principal / Regime
               </label>
               <input
+                id="perfil-ocupacao"
                 type="text"
                 value={ocupacao}
                 onChange={(e) => setOcupacao(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] text-xs text-[#235451] focus:outline-hidden focus:border-[#EC5D3D]"
               />
             </div>
           </div>
         </div>
 
         {/* DEPENDENTES FISCAIS */}
-        <div className="p-6 rounded-2xl bg-[#1E3A2B] border border-[#2A4A37] space-y-4">
+        <div className="p-6 rounded-2xl bg-[#FFFFFF] border border-[#E5E5E0] space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-serif font-bold text-[#F7F2E9] flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#D4873F]" />
+              <h3 className="text-sm font-serif font-bold text-[#235451] flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#C74324]" />
                 Dependentes Cadastrados ({dependentes.length})
               </h3>
-              <p className="text-xs text-[#A9BEB0]">
+              <p className="text-xs text-[#5E6F6A]">
                 Cada dependente garante dedução legal de R$ 2.275,08 no modelo completo, além de permitir o abatimento de suas despesas com saúde e educação.
               </p>
             </div>
@@ -193,35 +227,35 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
             <button
               type="button"
               onClick={() => setModalNovoDependente(true)}
-              className="px-3 py-1.5 rounded-lg bg-[#172E22] hover:bg-[#254534] border border-[#2A4A37] text-xs text-[#F7F2E9] flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#FFFFFF] hover:bg-[#F0F0ED] border border-[#E5E5E0] text-xs text-[#235451] flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-[#D4873F]" />
+              <Plus className="w-3.5 h-3.5 text-[#C74324]" />
               <span>Adicionar</span>
             </button>
           </div>
 
-          <div className="divide-y divide-[#2A4A37] border border-[#2A4A37] rounded-xl overflow-hidden bg-[#172E22]">
+          <div className="divide-y divide-[#E5E5E0] border border-[#E5E5E0] rounded-xl overflow-hidden bg-[#FFFFFF]">
             {dependentes.map((dep) => (
               <div
                 key={dep.id}
                 className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
                 <div>
-                  <div className="flex items-center gap-2 font-medium text-[#F7F2E9]">
+                  <div className="flex items-center gap-2 font-medium text-[#235451]">
                     <span>{dep.nome}</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-[#1E3A2B] text-[#D4873F]">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-[#FFFFFF] text-[#C74324]">
                       {dep.parentesco}
                     </span>
                   </div>
-                  <div className="flex items-center gap-3 text-[11px] text-[#A9BEB0] font-mono mt-0.5">
-                    <span>CPF: {dep.cpf}</span>
+                  <div className="flex items-center gap-3 text-[11px] text-[#5E6F6A] font-mono mt-0.5">
+                    <span>CPF: {mascararCpf(dep.cpf)}</span>
                     <span>·</span>
                     <span>Nasc: {dep.dataNascimento}</span>
                     {dep.rendimentoProprio && (
                       <>
                         <span>·</span>
                         <span className="text-[#EAB308]">
-                          Possui Rendimento Próprio (R$ {dep.valorRendimento?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})
+                          Possui Rendimento Próprio ({formatarBRL(dep.valorRendimento ?? 0)})
                         </span>
                       </>
                     )}
@@ -231,8 +265,9 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
                 <button
                   type="button"
                   onClick={() => handleRemoverDependente(dep.id)}
-                  className="text-[#A9BEB0] hover:text-[#EF4444] transition-colors p-1 self-end sm:self-auto cursor-pointer"
+                  className="text-[#5E6F6A] hover:text-[#EF4444] transition-colors p-1 self-end sm:self-auto cursor-pointer"
                   title="Remover dependente"
+                  aria-label={`Remover dependente ${dep.nome}`}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -241,11 +276,17 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
           </div>
         </div>
 
+        {erroPerfil && (
+          <p role="alert" className="text-xs text-[#EF4444] bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-xl px-3 py-2">
+            {erroPerfil}
+          </p>
+        )}
+
         {/* SAVE BUTTON */}
         <div className="flex justify-end">
           <button
             type="submit"
-            className="px-6 py-3 rounded-xl bg-[#D4873F] hover:bg-[#E5964E] text-[#172E22] font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center gap-2 cursor-pointer"
+            className="px-6 py-3 rounded-xl bg-[#EC5D3D] hover:bg-[#F07A5A] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center gap-2 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>Salvar Alterações do Perfil</span>
@@ -256,14 +297,14 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
       {/* MODAL ADICIONAR DEPENDENTE */}
       {modalNovoDependente && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md bg-[#1E3A2B] border border-[#2A4A37] rounded-2xl shadow-2xl p-6 space-y-4">
-            <h3 className="text-base font-serif font-bold text-[#F7F2E9]">
+          <div className="relative w-full max-w-md bg-[#FFFFFF] border border-[#E5E5E0] rounded-2xl shadow-2xl p-6 space-y-4">
+            <h3 className="text-base font-serif font-bold text-[#235451]">
               Cadastrar Novo Dependente Fiscal
             </h3>
 
             <form onSubmit={handleAdicionarDependente} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+                <label className="block text-xs font-medium text-[#5E6F6A] mb-1">
                   Nome Completo
                 </label>
                 <input
@@ -272,19 +313,19 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
                   placeholder="Ex: Mariana Cavalcanti Silva"
                   value={novoDepNome}
                   onChange={(e) => setNovoDepNome(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] text-xs text-[#235451] focus:outline-hidden focus:border-[#EC5D3D]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+                  <label className="block text-xs font-medium text-[#5E6F6A] mb-1">
                     Parentesco
                   </label>
                   <select
                     value={novoDepParentesco}
                     onChange={(e) => setNovoDepParentesco(e.target.value as Dependente['parentesco'])}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] text-xs text-[#235451] focus:outline-hidden focus:border-[#EC5D3D]"
                   >
                     <option value="Filho(a)">Filho(a)</option>
                     <option value="Cônjuge">Cônjuge / Companheiro(a)</option>
@@ -295,7 +336,7 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+                  <label className="block text-xs font-medium text-[#5E6F6A] mb-1">
                     Data de Nascimento
                   </label>
                   <input
@@ -303,13 +344,13 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
                     required
                     value={novoDepNasc}
                     onChange={(e) => setNovoDepNasc(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] text-xs text-[#235451] focus:outline-hidden focus:border-[#EC5D3D]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+                <label className="block text-xs font-medium text-[#5E6F6A] mb-1">
                   CPF Obrigatório
                 </label>
                 <input
@@ -318,18 +359,18 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
                   placeholder="000.000.000-00"
                   value={novoDepCpf}
                   onChange={(e) => setNovoDepCpf(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs font-mono text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] text-xs font-mono text-[#235451] focus:outline-hidden focus:border-[#EC5D3D]"
                 />
               </div>
 
-              <div className="p-3 bg-[#172E22] rounded-xl border border-[#2A4A37] space-y-2">
+              <div className="p-3 bg-[#FFFFFF] rounded-xl border border-[#E5E5E0] space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#F7F2E9] font-medium">Possui rendimento próprio?</span>
+                  <span className="text-[#235451] font-medium">Possui rendimento próprio?</span>
                   <input
                     type="checkbox"
                     checked={novoDepRendimento}
                     onChange={(e) => setNovoDepRendimento(e.target.checked)}
-                    className="w-4 h-4 accent-[#D4873F]"
+                    className="w-4 h-4 accent-[#EC5D3D]"
                   />
                 </div>
 
@@ -339,22 +380,28 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
                     placeholder="Valor total recebido no ano (R$)"
                     value={novoDepValorRend}
                     onChange={(e) => setNovoDepValorRend(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#1E3A2B] border border-[#2A4A37] text-xs font-mono text-[#F7F2E9]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#FFFFFF] border border-[#E5E5E0] text-xs font-mono text-[#235451]"
                   />
                 )}
               </div>
+
+              {erroDep && (
+                <p role="alert" className="text-xs text-[#EF4444] bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-xl px-3 py-2">
+                  {erroDep}
+                </p>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setModalNovoDependente(false)}
-                  className="px-4 py-2 rounded-xl text-xs text-[#A9BEB0]"
+                  className="px-4 py-2 rounded-xl text-xs text-[#5E6F6A]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#D4873F] text-[#172E22] font-semibold text-xs"
+                  className="px-5 py-2 rounded-xl bg-[#EC5D3D] text-white font-semibold text-xs"
                 >
                   Adicionar Dependente
                 </button>

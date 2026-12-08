@@ -14,6 +14,7 @@ import {
   FileCheck
 } from 'lucide-react';
 import { DocumentoUpload, CategoriaGasto } from '../types';
+import { formatarBRL } from '../lib/format';
 
 interface UploadViewProps {
   documentos: DocumentoUpload[];
@@ -143,20 +144,20 @@ export const UploadView: React.FC<UploadViewProps> = ({
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-mono uppercase tracking-wider text-[#D4873F]">
+          <span className="text-xs font-mono uppercase tracking-wider text-[#C74324]">
             Reconhecimento Documental
           </span>
-          <h1 className="text-2xl font-serif font-bold text-[#F7F2E9]">
+          <h1 className="text-2xl font-serif font-bold text-[#235451]">
             Upload & Extração de Documentos
           </h1>
-          <p className="text-xs text-[#A9BEB0] mt-1">
+          <p className="text-xs text-[#5E6F6A] mt-1">
             Envie informes bancários, recibos médicos e comprovantes educacionais. A extração é validada pelo Motor de Regras da Receita Federal.
           </p>
         </div>
 
         <button
           onClick={onOpenRegras}
-          className="text-xs text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37] bg-[#1E3A2B] px-3 py-2 rounded-xl flex items-center gap-1.5 self-start transition-colors"
+          className="text-xs text-[#5E6F6A] hover:text-[#235451] border border-[#E5E5E0] bg-[#FFFFFF] px-3 py-2 rounded-xl flex items-center gap-1.5 self-start transition-colors"
         >
           <ShieldCheck className="w-4 h-4 text-[#22C55E]" />
           <span>Diretriz de Segurança & OCR</span>
@@ -170,8 +171,8 @@ export const UploadView: React.FC<UploadViewProps> = ({
         onDrop={handleDrop}
         className={`relative border-2 border-dashed rounded-2xl p-8 text-center transition-all ${
           isDragging 
-            ? 'border-[#D4873F] bg-[#1E3A2B]/80' 
-            : 'border-[#2A4A37] bg-[#1E3A2B]/40 hover:border-[#D4873F]/40'
+            ? 'border-[#EC5D3D] bg-[#FFFFFF]/80' 
+            : 'border-[#E5E5E0] bg-[#FFFFFF]/40 hover:border-[#EC5D3D]/40'
         }`}
       >
         <input
@@ -183,27 +184,27 @@ export const UploadView: React.FC<UploadViewProps> = ({
         />
 
         <div className="max-w-md mx-auto flex flex-col items-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#172E22] border border-[#2A4A37] flex items-center justify-center text-[#D4873F] mb-4 shadow-sm">
+          <div className="w-14 h-14 rounded-2xl bg-[#FFFFFF] border border-[#E5E5E0] flex items-center justify-center text-[#C74324] mb-4 shadow-sm">
             <UploadCloud className="w-7 h-7" />
           </div>
 
-          <h3 className="text-base font-serif font-bold text-[#F7F2E9]">
+          <h3 className="text-base font-serif font-bold text-[#235451]">
             Arraste seu documento aqui ou clique para selecionar
           </h3>
-          <p className="text-xs text-[#A9BEB0] mt-1">
+          <p className="text-xs text-[#5E6F6A] mt-1">
             Formatos suportados: PDF, PNG ou JPG (até 25 MB por arquivo).
           </p>
 
           <label
             htmlFor="file-upload-input"
-            className="mt-5 px-6 py-2.5 rounded-xl bg-[#D4873F] hover:bg-[#E5964E] text-[#172E22] font-semibold text-xs transition-colors cursor-pointer shadow-sm"
+            className="mt-5 px-6 py-2.5 rounded-xl bg-[#EC5D3D] hover:bg-[#F07A5A] text-white font-semibold text-xs transition-colors cursor-pointer shadow-sm"
           >
             Selecionar Arquivo no Computador
           </label>
 
           {/* Quick presets for rapid evaluation */}
-          <div className="mt-6 pt-5 border-t border-[#2A4A37] w-full text-center">
-            <span className="text-[11px] text-[#A9BEB0] block mb-2">
+          <div className="mt-6 pt-5 border-t border-[#E5E5E0] w-full text-center">
+            <span className="text-[11px] text-[#5E6F6A] block mb-2">
               Ou teste com um arquivo de exemplo pré-configurado:
             </span>
             <div className="flex flex-wrap justify-center gap-2">
@@ -213,9 +214,9 @@ export const UploadView: React.FC<UploadViewProps> = ({
                   type="button"
                   onClick={() => simulateExtraction(preset.nome)}
                   disabled={isProcessing}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#172E22] hover:bg-[#254534] border border-[#2A4A37] text-[11px] text-[#F7F2E9] flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#FFFFFF] hover:bg-[#F0F0ED] border border-[#E5E5E0] text-[11px] text-[#235451] flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  <FileText className="w-3 h-3 text-[#D4873F]" />
+                  <FileText className="w-3 h-3 text-[#C74324]" />
                   <span>+ {preset.nome.split('_')[0]}...</span>
                 </button>
               ))}
@@ -225,24 +226,24 @@ export const UploadView: React.FC<UploadViewProps> = ({
 
         {/* PROCESSING OVERLAY (2-3s loading) */}
         {isProcessing && (
-          <div className="absolute inset-0 bg-[#172E22]/90 backdrop-blur-xs rounded-2xl flex flex-col items-center justify-center p-6 z-10 animate-in fade-in duration-200">
-            <div className="w-12 h-12 rounded-full border-3 border-[#D4873F] border-t-transparent animate-spin mb-4" />
-            <h4 className="text-base font-serif font-bold text-[#F7F2E9]">
+          <div className="absolute inset-0 bg-[#FFFFFF]/90 backdrop-blur-xs rounded-2xl flex flex-col items-center justify-center p-6 z-10 animate-in fade-in duration-200">
+            <div className="w-12 h-12 rounded-full border-3 border-[#EC5D3D] border-t-transparent animate-spin mb-4" />
+            <h4 className="text-base font-serif font-bold text-[#235451]">
               Processando e Extraindo Dados...
             </h4>
-            <p className="text-xs font-mono text-[#D4873F] mt-1 max-w-sm truncate">
+            <p className="text-xs font-mono text-[#C74324] mt-1 max-w-sm truncate">
               {processingFileName}
             </p>
 
-            <div className="w-64 bg-[#1E3A2B] h-2 rounded-full overflow-hidden mt-4 border border-[#2A4A37]">
+            <div className="w-64 bg-[#FFFFFF] h-2 rounded-full overflow-hidden mt-4 border border-[#E5E5E0]">
               <div 
-                className="h-full bg-[#D4873F] transition-all duration-300"
+                className="h-full bg-[#EC5D3D] transition-all duration-300"
                 style={{ width: `${processingProgress}%` }}
               />
             </div>
 
-            <div className="mt-3 text-[11px] text-[#A9BEB0] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4873F]" />
+            <div className="mt-3 text-[11px] text-[#5E6F6A] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#C74324]" />
               <span>Confrontando regras tributárias e localizando CNPJ/CPF...</span>
             </div>
           </div>
@@ -251,58 +252,58 @@ export const UploadView: React.FC<UploadViewProps> = ({
 
       {/* EXTRACTED DOCUMENT DETAILS MODAL / DRAWER */}
       {selectedDocPreview && (
-        <div className="p-6 rounded-2xl bg-[#1E3A2B] border border-[#D4873F]/40 shadow-xl space-y-4 animate-in slide-in-from-top-2 duration-200">
-          <div className="flex items-center justify-between pb-3 border-b border-[#2A4A37]">
+        <div className="p-6 rounded-2xl bg-[#FFFFFF] border border-[#EC5D3D]/40 shadow-xl space-y-4 animate-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E5E5E0]">
             <div className="flex items-center gap-2">
               <FileCheck className="w-5 h-5 text-[#22C55E]" />
               <div>
-                <h3 className="text-sm font-semibold text-[#F7F2E9]">
+                <h3 className="text-sm font-semibold text-[#235451]">
                   Dados Extraídos do Comprovante
                 </h3>
-                <span className="text-[11px] font-mono text-[#A9BEB0]">
+                <span className="text-[11px] font-mono text-[#5E6F6A]">
                   {selectedDocPreview.nomeArquivo}
                 </span>
               </div>
             </div>
             <button
               onClick={() => setSelectedDocPreview(null)}
-              className="text-xs text-[#A9BEB0] hover:text-[#F7F2E9] px-2 py-1 rounded-md hover:bg-[#172E22]"
+              className="text-xs text-[#5E6F6A] hover:text-[#235451] px-2 py-1 rounded-md hover:bg-[#FFFFFF]"
             >
               Fechar Detalhes ✕
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="p-3 rounded-xl bg-[#172E22] border border-[#2A4A37]">
-              <span className="text-[10px] text-[#A9BEB0] uppercase block">Emissor Identificado</span>
-              <span className="text-xs font-semibold text-[#F7F2E9] mt-0.5 block truncate">
+            <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0]">
+              <span className="text-[10px] text-[#5E6F6A] uppercase block">Emissor Identificado</span>
+              <span className="text-xs font-semibold text-[#235451] mt-0.5 block truncate">
                 {selectedDocPreview.camposExtraidos.emissor}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#172E22] border border-[#2A4A37]">
-              <span className="text-[10px] text-[#A9BEB0] uppercase block">CNPJ / CPF</span>
-              <span className="text-xs font-mono font-medium text-[#F7F2E9] mt-0.5 block">
+            <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0]">
+              <span className="text-[10px] text-[#5E6F6A] uppercase block">CNPJ / CPF</span>
+              <span className="text-xs font-mono font-medium text-[#235451] mt-0.5 block">
                 {selectedDocPreview.camposExtraidos.cnpjCpf}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#172E22] border border-[#2A4A37]">
-              <span className="text-[10px] text-[#A9BEB0] uppercase block">Valor Total Extraído</span>
-              <span className="text-sm font-mono font-bold text-[#D4873F] mt-0.5 block">
-                R$ {selectedDocPreview.camposExtraidos.valorPrincipal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0]">
+              <span className="text-[10px] text-[#5E6F6A] uppercase block">Valor Total Extraído</span>
+              <span className="text-sm font-mono font-bold text-[#C74324] mt-0.5 block">
+                {formatarBRL(selectedDocPreview.camposExtraidos.valorPrincipal)}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#172E22] border border-[#2A4A37]">
-              <span className="text-[10px] text-[#A9BEB0] uppercase block">Classificação Sugerida</span>
+            <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0]">
+              <span className="text-[10px] text-[#5E6F6A] uppercase block">Classificação Sugerida</span>
               <span className="text-xs font-semibold text-[#22C55E] mt-0.5 block">
                 {selectedDocPreview.camposExtraidos.categoriaSugerida}
               </span>
             </div>
           </div>
 
-          <div className="p-3 bg-[#172E22] rounded-xl border border-[#2A4A37] text-xs text-[#A9BEB0] flex items-center justify-between">
+          <div className="p-3 bg-[#FFFFFF] rounded-xl border border-[#E5E5E0] text-xs text-[#5E6F6A] flex items-center justify-between">
             <span>
               ℹ️ Este documento pode ser elegível para comprovação fiscal. O comprovante foi indexado e está disponível para a apuração.
             </span>
@@ -316,29 +317,43 @@ export const UploadView: React.FC<UploadViewProps> = ({
       {/* DOCUMENT LIST */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-serif font-bold text-[#F7F2E9]">
+          <h2 className="text-lg font-serif font-bold text-[#235451]">
             Documentos Cadastrados no Declarô ({documentos.length})
           </h2>
-          <span className="text-xs text-[#A9BEB0]">
+          <span className="text-xs text-[#5E6F6A]">
             Todos os arquivos ficam armazenados de forma criptografada na sua conta.
           </span>
         </div>
 
-        <div className="border border-[#2A4A37] rounded-2xl overflow-hidden bg-[#1E3A2B] divide-y divide-[#2A4A37]">
+        {documentos.length === 0 ? (
+          <div className="card p-8 text-center space-y-3">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#EC5D3D]/15 text-[#C74324] flex items-center justify-center">
+              <UploadCloud className="w-6 h-6" />
+            </div>
+            <h3 className="text-sm font-serif font-bold text-[#235451]">
+              Nenhum documento enviado ainda
+            </h3>
+            <p className="texto-apoio max-w-sm mx-auto">
+              Arraste um informe de rendimentos, recibo ou extrato para a área
+              de upload acima e o Declarô organiza tudo para você.
+            </p>
+          </div>
+        ) : (
+        <div className="border border-[#E5E5E0] rounded-2xl overflow-hidden bg-[#FFFFFF] divide-y divide-[#E5E5E0]">
           {documentos.map((doc) => (
             <div
               key={doc.id}
-              className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#254534]/50 transition-colors"
+              className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F0F0ED]/50 transition-colors"
             >
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#172E22] border border-[#2A4A37] flex items-center justify-center text-[#D4873F] shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] border border-[#E5E5E0] flex items-center justify-center text-[#C74324] shrink-0">
                   <FileText className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-semibold text-[#F7F2E9]">
+                  <h4 className="text-xs font-semibold text-[#235451]">
                     {doc.nomeArquivo}
                   </h4>
-                  <div className="flex items-center gap-2 text-[11px] text-[#A9BEB0] mt-0.5">
+                  <div className="flex items-center gap-2 text-[11px] text-[#5E6F6A] mt-0.5">
                     <span>{doc.camposExtraidos.emissor}</span>
                     <span>·</span>
                     <span className="font-mono">{doc.tamanhoKb} KB</span>
@@ -351,16 +366,17 @@ export const UploadView: React.FC<UploadViewProps> = ({
               <div className="flex items-center gap-2 justify-end">
                 <button
                   onClick={() => setSelectedDocPreview(doc)}
-                  className="px-3 py-1.5 rounded-lg bg-[#172E22] hover:bg-[#254534] border border-[#2A4A37] text-xs text-[#F7F2E9] flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#FFFFFF] hover:bg-[#F0F0ED] border border-[#E5E5E0] text-xs text-[#235451] flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Eye className="w-3.5 h-3.5 text-[#D4873F]" />
+                  <Eye className="w-3.5 h-3.5 text-[#C74324]" />
                   <span>Ver Dados</span>
                 </button>
 
                 <button
                   onClick={() => onExcluirDocumento(doc.id)}
                   title="Remover documento"
-                  className="p-1.5 rounded-lg text-[#A9BEB0] hover:text-[#EF4444] hover:bg-[#172E22] transition-colors cursor-pointer"
+                  aria-label={`Remover documento ${doc.nomeArquivo}`}
+                  className="p-1.5 rounded-lg text-[#5E6F6A] hover:text-[#EF4444] hover:bg-[#FFFFFF] transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -368,6 +384,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
             </div>
           ))}
         </div>
+        )}
       </div>
     </div>
   );
