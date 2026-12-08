@@ -12,6 +12,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { PerfilUsuario, Dependente } from '../types';
+import { formatarBRL, mascararCpf, validarCpf } from '../lib/format';
 
 interface PerfilViewProps {
   perfil: PerfilUsuario;
@@ -35,9 +36,24 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
   const [novoDepNasc, setNovoDepNasc] = useState('2018-05-10');
   const [novoDepRendimento, setNovoDepRendimento] = useState(false);
   const [novoDepValorRend, setNovoDepValorRend] = useState('');
+  const [erroPerfil, setErroPerfil] = useState('');
+  const [erroDep, setErroDep] = useState('');
 
   const handleSalvarTudo = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!nome.trim()) {
+      setErroPerfil('Informe o nome completo.');
+      return;
+    }
+    if (!validarCpf(cpf)) {
+      setErroPerfil('Informe um CPF válido com 11 dígitos.');
+      return;
+    }
+    if (!email.trim()) {
+      setErroPerfil('Informe um e-mail válido.');
+      return;
+    }
+    setErroPerfil('');
     const atualizado: PerfilUsuario = {
       ...perfil,
       nome,
@@ -58,7 +74,19 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
 
   const handleAdicionarDependente = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!novoDepNome || !novoDepCpf) return;
+    if (!novoDepNome.trim()) {
+      setErroDep('Informe o nome do dependente.');
+      return;
+    }
+    if (!validarCpf(novoDepCpf)) {
+      setErroDep('Informe um CPF válido com 11 dígitos para o dependente.');
+      return;
+    }
+    if (novoDepRendimento && novoDepValorRend && Number(novoDepValorRend) < 0) {
+      setErroDep('O rendimento do dependente não pode ser negativo.');
+      return;
+    }
+    setErroDep('');
 
     const novo: Dependente = {
       id: `dep-${Date.now()}`,
@@ -112,10 +140,11 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="perfil-nome" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                 Nome Completo
               </label>
               <input
+                id="perfil-nome"
                 type="text"
                 required
                 value={nome}
@@ -125,12 +154,14 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="perfil-cpf" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                 CPF Oficial
               </label>
               <input
+                id="perfil-cpf"
                 type="text"
                 required
+                inputMode="numeric"
                 value={cpf}
                 onChange={(e) => setCpf(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs font-mono text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
@@ -138,10 +169,11 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="perfil-email" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                 E-mail para Notificações Fiscais
               </label>
               <input
+                id="perfil-email"
                 type="email"
                 required
                 value={email}
@@ -151,10 +183,11 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="perfil-telefone" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                 Telefone / WhatsApp (2FA)
               </label>
               <input
+                id="perfil-telefone"
                 type="text"
                 required
                 value={telefone}
@@ -164,10 +197,11 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+              <label htmlFor="perfil-ocupacao" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                 Ocupação Principal / Regime
               </label>
               <input
+                id="perfil-ocupacao"
                 type="text"
                 value={ocupacao}
                 onChange={(e) => setOcupacao(e.target.value)}
@@ -214,14 +248,14 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
                     </span>
                   </div>
                   <div className="flex items-center gap-3 text-[11px] text-[#A9BEB0] font-mono mt-0.5">
-                    <span>CPF: {dep.cpf}</span>
+                    <span>CPF: {mascararCpf(dep.cpf)}</span>
                     <span>·</span>
                     <span>Nasc: {dep.dataNascimento}</span>
                     {dep.rendimentoProprio && (
                       <>
                         <span>·</span>
                         <span className="text-[#EAB308]">
-                          Possui Rendimento Próprio (R$ {dep.valorRendimento?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})
+                          Possui Rendimento Próprio ({formatarBRL(dep.valorRendimento ?? 0)})
                         </span>
                       </>
                     )}
@@ -233,6 +267,7 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
                   onClick={() => handleRemoverDependente(dep.id)}
                   className="text-[#A9BEB0] hover:text-[#EF4444] transition-colors p-1 self-end sm:self-auto cursor-pointer"
                   title="Remover dependente"
+                  aria-label={`Remover dependente ${dep.nome}`}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -240,6 +275,12 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
             ))}
           </div>
         </div>
+
+        {erroPerfil && (
+          <p role="alert" className="text-xs text-[#EF4444] bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-xl px-3 py-2">
+            {erroPerfil}
+          </p>
+        )}
 
         {/* SAVE BUTTON */}
         <div className="flex justify-end">
@@ -343,6 +384,12 @@ export const PerfilView: React.FC<PerfilViewProps> = ({ perfil, onSalvarPerfil }
                   />
                 )}
               </div>
+
+              {erroDep && (
+                <p role="alert" className="text-xs text-[#EF4444] bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-xl px-3 py-2">
+                  {erroDep}
+                </p>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

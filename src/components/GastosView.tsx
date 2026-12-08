@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { memo, useState, useMemo } from 'react';
 import { 
   Receipt, 
   Search, 
@@ -14,12 +14,88 @@ import {
   X
 } from 'lucide-react';
 import { GastoRegistro, CategoriaGasto, StatusGasto } from '../types';
+import { formatarBRL, parseValorBR, validarDataBR } from '../lib/format';
 
 interface GastosViewProps {
   gastos: GastoRegistro[];
   onAdicionarGasto: (novoGasto: GastoRegistro) => void;
   onOpenRegras: () => void;
 }
+
+
+/** Linha da tabela memoizada: re-renderiza só quando o gasto muda. */
+const GastoRow = memo(function GastoRow({
+  item,
+  onSelecionar,
+}: {
+  item: GastoRegistro;
+  onSelecionar: (g: GastoRegistro) => void;
+}) {
+  return (
+    <tr
+      onClick={() => onSelecionar(item)}
+      className="hover:bg-[#254534]/50 transition-colors cursor-pointer group"
+    >
+      <td className="py-3.5 px-4 font-mono text-[#A9BEB0] whitespace-nowrap">
+        {item.data}
+      </td>
+      <td className="py-3.5 px-4 font-medium text-[#F7F2E9]">
+        <div className="font-semibold text-xs group-hover:text-[#D4873F] transition-colors">
+          {item.estabelecimento}
+        </div>
+        {item.cnpjCpfEmissor && (
+          <div className="text-[10px] font-mono text-[#A9BEB0]">
+            CPF/CNPJ: {item.cnpjCpfEmissor}
+          </div>
+        )}
+      </td>
+      <td className="py-3.5 px-4 whitespace-nowrap">
+        <span className="text-[11px] font-medium text-[#A9BEB0]">
+          {item.categoria}
+        </span>
+      </td>
+      <td className="py-3.5 px-4 text-[#F7F2E9] whitespace-nowrap">
+        <span className="text-xs">{item.classificacao}</span>
+        {item.beneficiario && (
+          <span className="text-[10px] text-[#A9BEB0] block">
+            Beneficiário: {item.beneficiario}
+          </span>
+        )}
+      </td>
+      <td className="py-3.5 px-4 text-[#A9BEB0] leading-relaxed">
+        <p className="line-clamp-2 text-[11px]">
+          {item.justificativa}
+        </p>
+        <span className="text-[10px] font-mono text-[#D4873F] block mt-0.5">
+          📄 {item.documentoOrigem}
+        </span>
+      </td>
+      <td className="py-3.5 px-4 text-right font-mono font-bold text-sm text-[#F7F2E9] whitespace-nowrap">
+        {formatarBRL(item.valor)}
+      </td>
+      <td className="py-3.5 px-4 text-center whitespace-nowrap">
+        {item.status === 'confirmado' && (
+          <span className="text-[10px] font-semibold text-[#22C55E] flex items-center justify-center gap-1">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Confirmado
+          </span>
+        )}
+        {item.status === 'alerta' && (
+          <span className="text-[10px] font-semibold text-[#EF4444] flex items-center justify-center gap-1">
+            <AlertCircle className="w-3.5 h-3.5" />
+            Alerta
+          </span>
+        )}
+        {item.status === 'em_revisao' && (
+          <span className="text-[10px] font-semibold text-[#EAB308] flex items-center justify-center gap-1">
+            <Clock className="w-3.5 h-3.5" />
+            Em Revisão
+          </span>
+        )}
+      </td>
+    </tr>
+  );
+});
 
 export const GastosView: React.FC<GastosViewProps> = ({
   gastos,
@@ -38,6 +114,7 @@ export const GastosView: React.FC<GastosViewProps> = ({
   const [novaData, setNovaData] = useState('15/07/2025');
   const [novaCategoria, setNovaCategoria] = useState<CategoriaGasto>('Saúde');
   const [novoDocOrigem, setNovoDocOrigem] = useState('');
+  const [erroForm, setErroForm] = useState('');
 
   const categoriasDisponiveis = [
     'Todas',
@@ -62,13 +139,27 @@ export const GastosView: React.FC<GastosViewProps> = ({
     });
   }, [gastos, categoriaFiltro, statusFiltro, busca]);
 
-  const totalFiltrado = gastosFiltrados.reduce((acc, curr) => acc + curr.valor, 0);
+  const totalFiltrado = useMemo(
+    () => gastosFiltrados.reduce((acc, curr) => acc + curr.valor, 0),
+    [gastosFiltrados],
+  );
 
   const handleSalvarNovoGasto = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!novoEstabelecimento || !novoValor) return;
-
-    const valorNum = parseFloat(novoValor.replace(',', '.'));
+    if (!novoEstabelecimento.trim()) {
+      setErroForm('Informe o nome do estabelecimento.');
+      return;
+    }
+    const valorNum = parseValorBR(novoValor);
+    if (!Number.isFinite(valorNum) || valorNum <= 0) {
+      setErroForm('Informe um valor maior que zero.');
+      return;
+    }
+    if (!validarDataBR(novaData)) {
+      setErroForm('Informe a data no formato dd/mm/aaaa (ex.: 15/07/2025).');
+      return;
+    }
+    setErroForm('');
     const docNome = novoDocOrigem || 'Recibo_Manual_Avulso.pdf';
 
     const novo: GastoRegistro = {
@@ -154,6 +245,7 @@ export const GastosView: React.FC<GastosViewProps> = ({
           <Search className="w-4 h-4 text-[#A9BEB0] absolute left-3 top-2.5" />
           <input
             type="text"
+            aria-label="Buscar gastos por estabelecimento, documento ou descrição"
             placeholder="Buscar por médico, colégio, doc..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
@@ -170,7 +262,7 @@ export const GastosView: React.FC<GastosViewProps> = ({
         <span>
           Total da seleção:{' '}
           <strong className="text-[#D4873F] font-mono text-sm">
-            R$ {totalFiltrado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            {formatarBRL(totalFiltrado)}
           </strong>
         </span>
       </div>
@@ -191,84 +283,41 @@ export const GastosView: React.FC<GastosViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#2A4A37]">
-              {gastosFiltrados.map((item) => (
-                <tr
-                  key={item.id}
-                  onClick={() => setDetalheGasto(item)}
-                  className="hover:bg-[#254534]/50 transition-colors cursor-pointer group"
-                >
-                  {/* Data */}
-                  <td className="py-3.5 px-4 font-mono text-[#A9BEB0] whitespace-nowrap">
-                    {item.data}
-                  </td>
-
-                  {/* Estabelecimento */}
-                  <td className="py-3.5 px-4 font-medium text-[#F7F2E9]">
-                    <div className="font-semibold text-xs group-hover:text-[#D4873F] transition-colors">
-                      {item.estabelecimento}
+              {gastosFiltrados.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 px-4 text-center">
+                    <div className="space-y-2">
+                      <p className="text-sm font-semibold text-[#F7F2E9]">
+                        {gastos.length === 0
+                          ? 'Nenhum gasto registrado ainda'
+                          : 'Nenhum lançamento para esses filtros'}
+                      </p>
+                      <p className="text-xs text-[#A9BEB0]">
+                        {gastos.length === 0
+                          ? 'Lance sua primeira despesa com comprovante para começar a mapear deduções.'
+                          : 'Ajuste a busca ou limpe os filtros para ver todos os lançamentos.'}
+                      </p>
+                      {gastos.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCategoriaFiltro('Todas');
+                            setStatusFiltro('Todos');
+                            setBusca('');
+                          }}
+                          className="btn-ghost mx-auto"
+                        >
+                          Limpar filtros
+                        </button>
+                      )}
                     </div>
-                    {item.cnpjCpfEmissor && (
-                      <div className="text-[10px] font-mono text-[#A9BEB0]">
-                        CPF/CNPJ: {item.cnpjCpfEmissor}
-                      </div>
-                    )}
-                  </td>
-
-                  {/* Categoria */}
-                  <td className="py-3.5 px-4 whitespace-nowrap">
-                    <span className="text-[11px] font-medium text-[#A9BEB0]">
-                      {item.categoria}
-                    </span>
-                  </td>
-
-                  {/* Classificação */}
-                  <td className="py-3.5 px-4 text-[#F7F2E9] whitespace-nowrap">
-                    <span className="text-xs">{item.classificacao}</span>
-                    {item.beneficiario && (
-                      <span className="text-[10px] text-[#A9BEB0] block">
-                        Beneficiário: {item.beneficiario}
-                      </span>
-                    )}
-                  </td>
-
-                  {/* Justificativa (com strict requirement) */}
-                  <td className="py-3.5 px-4 text-[#A9BEB0] leading-relaxed">
-                    <p className="line-clamp-2 text-[11px]">
-                      {item.justificativa}
-                    </p>
-                    <span className="text-[10px] font-mono text-[#D4873F] block mt-0.5">
-                      📄 {item.documentoOrigem}
-                    </span>
-                  </td>
-
-                  {/* Valor */}
-                  <td className="py-3.5 px-4 text-right font-mono font-bold text-sm text-[#F7F2E9] whitespace-nowrap">
-                    R$ {item.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                  </td>
-
-                  {/* Status */}
-                  <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                    {item.status === 'confirmado' && (
-                      <span className="text-[10px] font-semibold text-[#22C55E] flex items-center justify-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Confirmado
-                      </span>
-                    )}
-                    {item.status === 'alerta' && (
-                      <span className="text-[10px] font-semibold text-[#EF4444] flex items-center justify-center gap-1">
-                        <AlertCircle className="w-3.5 h-3.5" />
-                        Alerta
-                      </span>
-                    )}
-                    {item.status === 'em_revisao' && (
-                      <span className="text-[10px] font-semibold text-[#EAB308] flex items-center justify-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        Em Revisão
-                      </span>
-                    )}
                   </td>
                 </tr>
-              ))}
+              ) : (
+                gastosFiltrados.map((item) => (
+                  <GastoRow key={item.id} item={item} onSelecionar={setDetalheGasto} />
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -277,7 +326,7 @@ export const GastosView: React.FC<GastosViewProps> = ({
       {/* DETAIL MODAL / DRAWER FOR SELECTED EXPENSE */}
       {detalheGasto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="relative w-full max-w-lg bg-[#1E3A2B] border border-[#2A4A37] rounded-2xl shadow-2xl p-6 space-y-4">
+          <div role="dialog" aria-modal="true" aria-label="Detalhe do gasto" className="relative w-full max-w-lg bg-[#1E3A2B] border border-[#2A4A37] rounded-2xl shadow-2xl p-6 space-y-4">
             <div className="flex items-start justify-between pb-3 border-b border-[#2A4A37]">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-[#D4873F]">
@@ -288,6 +337,8 @@ export const GastosView: React.FC<GastosViewProps> = ({
                 </h3>
               </div>
               <button
+                type="button"
+                aria-label="Fechar detalhe do gasto"
                 onClick={() => setDetalheGasto(null)}
                 className="p-1.5 text-[#A9BEB0] hover:text-[#F7F2E9] rounded-lg hover:bg-[#172E22]"
               >
@@ -303,7 +354,7 @@ export const GastosView: React.FC<GastosViewProps> = ({
               <div className="p-3 rounded-xl bg-[#172E22] border border-[#2A4A37]">
                 <span className="text-[#A9BEB0] block text-[10px]">Valor Registrado</span>
                 <span className="font-mono font-bold text-[#D4873F] text-sm">
-                  R$ {detalheGasto.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  {formatarBRL(detalheGasto.valor)}
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-[#172E22] border border-[#2A4A37]">
@@ -350,12 +401,14 @@ export const GastosView: React.FC<GastosViewProps> = ({
       {/* NEW MANUAL EXPENSE MODAL */}
       {modalNovoGasto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md bg-[#1E3A2B] border border-[#2A4A37] rounded-2xl shadow-2xl p-6">
+          <div role="dialog" aria-modal="true" aria-label="Lançar novo gasto" className="relative w-full max-w-md bg-[#1E3A2B] border border-[#2A4A37] rounded-2xl shadow-2xl p-6">
             <div className="flex items-center justify-between pb-3 border-b border-[#2A4A37] mb-4">
               <h3 className="text-base font-serif font-bold text-[#F7F2E9]">
                 Lançar Despesa com Comprovante
               </h3>
               <button
+                type="button"
+                aria-label="Fechar formulário de novo gasto"
                 onClick={() => setModalNovoGasto(false)}
                 className="p-1.5 text-[#A9BEB0] hover:text-[#F7F2E9]"
               >
@@ -365,10 +418,11 @@ export const GastosView: React.FC<GastosViewProps> = ({
 
             <form onSubmit={handleSalvarNovoGasto} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+                <label htmlFor="gasto-estabelecimento" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                   Nome do Estabelecimento / Médico / Instituição
                 </label>
                 <input
+                  id="gasto-estabelecimento"
                   type="text"
                   required
                   placeholder="Ex: Clínica Odontológica Dr. Silva"
@@ -380,10 +434,11 @@ export const GastosView: React.FC<GastosViewProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+                  <label htmlFor="gasto-valor" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                     Valor (R$)
                   </label>
                   <input
+                    id="gasto-valor"
                     type="number"
                     step="0.01"
                     required
@@ -395,10 +450,11 @@ export const GastosView: React.FC<GastosViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+                  <label htmlFor="gasto-data" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                     Data do Pagamento
                   </label>
                   <input
+                    id="gasto-data"
                     type="text"
                     required
                     value={novaData}
@@ -409,10 +465,11 @@ export const GastosView: React.FC<GastosViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+                <label htmlFor="gasto-categoria" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                   Categoria
                 </label>
                 <select
+                  id="gasto-categoria"
                   value={novaCategoria}
                   onChange={(e) => setNovaCategoria(e.target.value as CategoriaGasto)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs text-[#F7F2E9] focus:outline-hidden focus:border-[#D4873F]"
@@ -427,10 +484,11 @@ export const GastosView: React.FC<GastosViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#A9BEB0] mb-1">
+                <label htmlFor="gasto-doc" className="block text-xs font-medium text-[#A9BEB0] mb-1">
                   Nome do Documento / Comprovante Anexado
                 </label>
                 <input
+                  id="gasto-doc"
                   type="text"
                   placeholder="Ex: Recibo_Consulta_Ortopedia.pdf"
                   value={novoDocOrigem}
@@ -438,6 +496,12 @@ export const GastosView: React.FC<GastosViewProps> = ({
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#172E22] border border-[#2A4A37] text-xs text-[#F7F2E9] font-mono focus:outline-hidden focus:border-[#D4873F]"
                 />
               </div>
+
+              {erroForm && (
+                <p role="alert" className="text-xs text-[#EF4444] bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-xl px-3 py-2">
+                  {erroForm}
+                </p>
+              )}
 
               <div className="pt-2 flex justify-end gap-2">
                 <button

@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, ShieldCheck, Cpu, Scale, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
 import { REGRAS_FISCAIS_VIGENTES } from '../data/mockData';
+import { formatarBRL } from '../lib/format';
 
 interface RegrasEngineModalProps {
   isOpen: boolean;
@@ -95,19 +96,19 @@ export const RegrasEngineModal: React.FC<RegrasEngineModalProps> = ({ isOpen, on
               <div className="p-3 flex justify-between items-center text-xs">
                 <span className="text-[#A9BEB0]">Dedução anual por dependente:</span>
                 <span className="font-mono text-[#F7F2E9] font-medium">
-                  R$ {REGRAS_FISCAIS_VIGENTES.deducaoFixaDependente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  {formatarBRL(REGRAS_FISCAIS_VIGENTES.deducaoFixaDependente)}
                 </span>
               </div>
               <div className="p-3 flex justify-between items-center text-xs">
                 <span className="text-[#A9BEB0]">Teto individual anual de instrução/educação:</span>
                 <span className="font-mono text-[#F7F2E9] font-medium">
-                  R$ {REGRAS_FISCAIS_VIGENTES.limiteEducacaoIndividual.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  {formatarBRL(REGRAS_FISCAIS_VIGENTES.limiteEducacaoIndividual)}
                 </span>
               </div>
               <div className="p-3 flex justify-between items-center text-xs">
                 <span className="text-[#A9BEB0]">Teto do Desconto Simplificado (20%):</span>
                 <span className="font-mono text-[#F7F2E9] font-medium">
-                  R$ {REGRAS_FISCAIS_VIGENTES.limiteDescontoSimplificado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  {formatarBRL(REGRAS_FISCAIS_VIGENTES.limiteDescontoSimplificado)}
                 </span>
               </div>
               <div className="p-3 flex justify-between items-center text-xs">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { 
   Zap, 
   TrendingUp, 
@@ -14,26 +14,16 @@ import {
   Printer
 } from 'lucide-react';
 import { GastoRegistro } from '../types';
+import { formatarBRL } from '../lib/format';
+import { REGRAS_IRPF } from '../lib/irpf';
 
 interface RaioXViewProps {
   gastos: GastoRegistro[];
   onOpenRegras: () => void;
 }
 
-export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) => {
-  const [downloadingReport, setDownloadingReport] = useState(false);
-  const [reportDownloaded, setReportDownloaded] = useState(false);
-
-  const handleDownload = () => {
-    setDownloadingReport(true);
-    setTimeout(() => {
-      setDownloadingReport(false);
-      setReportDownloaded(true);
-      setTimeout(() => setReportDownloaded(false), 3000);
-    }, 1500);
-  };
-
-  const oportunidades = [
+/** Lista estática de oportunidades: fora do render, não é recriada a cada tecla. */
+const OPORTUNIDADES = [
     {
       titulo: 'Aporte em PGBL maximizado até 12% da renda bruta',
       economia: 'R$ 4.125,00',
@@ -92,6 +82,40 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
     }
   ];
 
+export const RaioXView = memo(function RaioXView({ gastos, onOpenRegras }: RaioXViewProps) {
+  const [downloadingReport, setDownloadingReport] = useState(false);
+  const [reportDownloaded, setReportDownloaded] = useState(false);
+
+  // Incremento 2: antes esta tela ignorava `gastos` e mostrava números
+  // fixos — trocar de cliente não mudava nada. Agora os totais são
+  // derivados dos gastos do cliente ativo (memoizados) e a educação
+  // respeita o teto individual da lei (R$ 3.561,50 por pessoa).
+  const totais = useMemo(() => {
+    const soma = (categoria: string) =>
+      gastos
+        .filter((g) => g.categoria === categoria && g.status === 'confirmado')
+        .reduce((acc, g) => acc + g.valor, 0);
+    const saude = soma('Saúde');
+    const pgbl = soma('Previdência PGBL');
+    const dependentes = soma('Dependentes');
+    const educacao = Math.min(soma('Educação'), REGRAS_IRPF.limiteEducacaoIndividual);
+    const doacoes = soma('Doações Incentivadas');
+    const total = saude + pgbl + dependentes + educacao + doacoes;
+    const pct = (v: number) => (total > 0 ? (v / total) * 100 : 0);
+    return { saude, pgbl, dependentes, educacao, doacoes, total, pct };
+  }, [gastos]);
+
+  const handleDownload = () => {
+    setDownloadingReport(true);
+    setTimeout(() => {
+      setDownloadingReport(false);
+      setReportDownloaded(true);
+      setTimeout(() => setReportDownloaded(false), 3000);
+    }, 1500);
+  };
+
+
+
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
       {/* HEADER WITH PRINT / EXPORT BUTTON */}
@@ -113,6 +137,8 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
+            aria-label="Exportar relatório em PDF"
             onClick={handleDownload}
             disabled={downloadingReport}
             className="px-5 py-2.5 rounded-xl bg-[#D4873F] hover:bg-[#E5964E] text-[#172E22] font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-lg cursor-pointer disabled:opacity-50"
@@ -228,7 +254,7 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
               Composição das Deduções Elegíveis Catalogadas
             </h3>
             <p className="text-xs text-[#A9BEB0]">
-              Total de R$ 38.640,00 distribuído pelas rubricas fiscais aceitas pela Receita Federal.
+              Total de {formatarBRL(totais.total)} distribuído pelas rubricas fiscais aceitas pela Receita Federal.
             </p>
           </div>
           <span className="text-xs font-mono font-bold text-[#D4873F]">
@@ -238,11 +264,11 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
 
         {/* Multi-segment stacked bar */}
         <div className="w-full h-4 rounded-full bg-[#172E22] overflow-hidden flex border border-[#2A4A37]">
-          <div className="h-full bg-[#22C55E] transition-all" style={{ width: '38%' }} title="Saúde: 38%" />
-          <div className="h-full bg-[#D4873F] transition-all" style={{ width: '38%' }} title="Previdência PGBL: 38%" />
-          <div className="h-full bg-[#3B82F6] transition-all" style={{ width: '12%' }} title="Dependentes: 12%" />
-          <div className="h-full bg-[#A855F7] transition-all" style={{ width: '8%' }} title="Educação: 8%" />
-          <div className="h-full bg-[#EAB308] transition-all" style={{ width: '4%' }} title="Doações: 4%" />
+          <div className="h-full bg-[#22C55E] transition-all" style={{ width: `${totais.pct(totais.saude)}%` }} title={`Saúde: ${totais.pct(totais.saude).toFixed(0)}%`} />
+          <div className="h-full bg-[#D4873F] transition-all" style={{ width: `${totais.pct(totais.pgbl)}%` }} title={`Previdência PGBL: ${totais.pct(totais.pgbl).toFixed(0)}%`} />
+          <div className="h-full bg-[#3B82F6] transition-all" style={{ width: `${totais.pct(totais.dependentes)}%` }} title={`Dependentes: ${totais.pct(totais.dependentes).toFixed(0)}%`} />
+          <div className="h-full bg-[#A855F7] transition-all" style={{ width: `${totais.pct(totais.educacao)}%` }} title={`Educação: ${totais.pct(totais.educacao).toFixed(0)}%`} />
+          <div className="h-full bg-[#EAB308] transition-all" style={{ width: `${totais.pct(totais.doacoes)}%` }} title={`Doações: ${totais.pct(totais.doacoes).toFixed(0)}%`} />
         </div>
 
         {/* Legend */}
@@ -251,7 +277,7 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
             <span className="w-3 h-3 rounded-sm bg-[#22C55E]" />
             <div>
               <span className="text-[#A9BEB0] block text-[10px]">Saúde (Sem teto)</span>
-              <strong className="text-[#F7F2E9] font-mono">R$ 15.030</strong>
+              <strong className="text-[#F7F2E9] font-mono">{formatarBRL(totais.saude, 0)}</strong>
             </div>
           </div>
 
@@ -259,7 +285,7 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
             <span className="w-3 h-3 rounded-sm bg-[#D4873F]" />
             <div>
               <span className="text-[#A9BEB0] block text-[10px]">Previdência PGBL</span>
-              <strong className="text-[#F7F2E9] font-mono">R$ 15.000</strong>
+              <strong className="text-[#F7F2E9] font-mono">{formatarBRL(totais.pgbl, 0)}</strong>
             </div>
           </div>
 
@@ -267,7 +293,7 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
             <span className="w-3 h-3 rounded-sm bg-[#3B82F6]" />
             <div>
               <span className="text-[#A9BEB0] block text-[10px]">2 Dependentes</span>
-              <strong className="text-[#F7F2E9] font-mono">R$ 4.550</strong>
+              <strong className="text-[#F7F2E9] font-mono">{formatarBRL(totais.dependentes, 0)}</strong>
             </div>
           </div>
 
@@ -275,7 +301,7 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
             <span className="w-3 h-3 rounded-sm bg-[#A855F7]" />
             <div>
               <span className="text-[#A9BEB0] block text-[10px]">Educação (Teto)</span>
-              <strong className="text-[#F7F2E9] font-mono">R$ 3.561</strong>
+              <strong className="text-[#F7F2E9] font-mono">{formatarBRL(totais.educacao, 0)}</strong>
             </div>
           </div>
 
@@ -283,7 +309,7 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
             <span className="w-3 h-3 rounded-sm bg-[#EAB308]" />
             <div>
               <span className="text-[#A9BEB0] block text-[10px]">Doações FUMCAD</span>
-              <strong className="text-[#F7F2E9] font-mono">R$ 1.500</strong>
+              <strong className="text-[#F7F2E9] font-mono">{formatarBRL(totais.doacoes, 0)}</strong>
             </div>
           </div>
         </div>
@@ -304,7 +330,7 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
         </div>
 
         <div className="border border-[#2A4A37] rounded-2xl overflow-hidden bg-[#1E3A2B] divide-y divide-[#2A4A37]">
-          {oportunidades.map((op, idx) => (
+          {OPORTUNIDADES.map((op, idx) => (
             <div
               key={idx}
               className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#254534]/40 transition-colors"
@@ -339,4 +365,4 @@ export const RaioXView: React.FC<RaioXViewProps> = ({ gastos, onOpenRegras }) =>
       </div>
     </div>
   );
-};
+});

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo, useMemo } from 'react';
 import { 
   FileText, 
   AlertTriangle, 
@@ -16,38 +16,127 @@ import {
   ChevronRight,
   Info
 } from 'lucide-react';
-import { GastoRegistro, Inconsistencia, DocumentoUpload, PerfilUsuario } from '../types';
+import { GastoRegistro, Inconsistencia, DocumentoUpload, PerfilUsuario, ItemChecklist } from '../types';
 import { ViewTab } from './Navbar';
+import { formatarBRL } from '../lib/format';
 
 interface DashboardViewProps {
   perfil: PerfilUsuario;
   gastos: GastoRegistro[];
   inconsistencias: Inconsistencia[];
   documentos: DocumentoUpload[];
+  checklist: ItemChecklist[];
   onNavigate: (tab: ViewTab) => void;
   onOpenRegras: () => void;
   onOpenOnboarding: () => void;
 }
+
+/**
+ * Linha de dedução memoizada: só re-renderiza quando o gasto muda.
+ * Sem isso, qualquer tecla digitada no app re-renderizava a lista toda.
+ */
+const DeducaoRow = memo(function DeducaoRow({ item }: { item: GastoRegistro }) {
+  return (
+    <div className="p-4 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#2A4A37]/80 transition-all">
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-[#F7F2E9]">
+            {item.estabelecimento}
+          </span>
+          <span className="text-[10px] text-[#A9BEB0] font-mono">
+            · {item.data}
+          </span>
+          <span className="text-[10px] px-2 py-0.5 rounded-sm bg-[#172E22] border border-[#2A4A37] text-[#D4873F]">
+            {item.categoria}
+          </span>
+        </div>
+        <p className="text-[11px] text-[#A9BEB0] leading-snug">
+          {item.justificativa}
+        </p>
+      </div>
+
+      <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-2 sm:pt-0 border-[#2A4A37]/50 shrink-0">
+        <span className="text-sm font-mono font-bold text-[#F7F2E9]">
+          {formatarBRL(item.valor)}
+        </span>
+        <span className="text-[10px] text-[#22C55E] flex items-center gap-1 mt-0.5">
+          ✓ Elegível
+        </span>
+      </div>
+    </div>
+  );
+});
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   perfil,
   gastos,
   inconsistencias,
   documentos,
+  checklist,
   onNavigate,
   onOpenRegras,
   onOpenOnboarding,
 }) => {
-  // Calculations
-  const totalDeducoesPotenciais = gastos
-    .filter(g => g.status === 'confirmado' && g.categoria !== 'Outros')
-    .reduce((acc, curr) => acc + curr.valor, 0);
+  // Cálculos memoizados: só recalculam quando os dados do cliente mudam,
+  // não a cada render (ex.: ao digitar em outro campo ou trocar de aba).
+  const totalDeducoesPotenciais = useMemo(
+    () =>
+      gastos
+        .filter((g) => g.status === 'confirmado' && g.categoria !== 'Outros')
+        .reduce((acc, curr) => acc + curr.valor, 0),
+    [gastos],
+  );
 
-  const totalInconsistenciasPendentes = inconsistencias.filter(i => !i.resolvido).length;
-  const progressoDeclaracao = 68; // 68% complete
+  const totalInconsistenciasPendentes = useMemo(
+    () => inconsistencias.filter((i) => !i.resolvido).length,
+    [inconsistencias],
+  );
+
+  // Progresso real: fração do checklist concluída (antes era 68% fixo).
+  const { progressoDeclaracao, etapasConcluidas, totalEtapas } = useMemo(() => {
+    const total = checklist.length;
+    const concluidas = checklist.filter((i) => i.status === 'concluido').length;
+    return {
+      progressoDeclaracao: total > 0 ? Math.round((concluidas / total) * 100) : 0,
+      etapasConcluidas: concluidas,
+      totalEtapas: total,
+    };
+  }, [checklist]);
+
+  // Próximos passos — derivados do estado real do cliente, em ordem.
+  const proximosPassos = useMemo(() => {
+    const passos: { texto: string; destino: ViewTab }[] = [];
+    if (totalInconsistenciasPendentes > 0) {
+      passos.push({
+        texto: `Resolver ${totalInconsistenciasPendentes} ${totalInconsistenciasPendentes === 1 ? 'pendência' : 'pendências'} detectadas`,
+        destino: 'inconsistencias',
+      });
+    }
+    const faltamChecklist = totalEtapas - etapasConcluidas;
+    if (faltamChecklist > 0) {
+      passos.push({
+        texto: `Concluir o checklist — ${faltamChecklist} ${faltamChecklist === 1 ? 'item falta' : 'itens faltam'}`,
+        destino: 'checklist',
+      });
+    }
+    if (documentos.length < 5) {
+      passos.push({ texto: 'Enviar mais comprovantes e informes', destino: 'upload' });
+    }
+    passos.push({ texto: 'Comparar Completo × Simplificado no simulador', destino: 'simulador' });
+    return passos.slice(0, 3);
+  }, [totalInconsistenciasPendentes, totalEtapas, etapasConcluidas, documentos.length]);
 
   // Highlighting 5-6 sample potential deduction items
-  const deducoesDestaque = gastos.slice(0, 6);
+  const deducoesDestaque = useMemo(() => gastos.slice(0, 6), [gastos]);
+
+  // Cartões clicáveis: precisam funcionar por teclado (Enter/Espaço)
+  const ativarComTeclado =
+    (acao: () => void) => (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        acao();
+      }
+    };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
@@ -80,7 +169,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             />
           </div>
           <div className="mt-3 flex items-center justify-between text-[11px] text-[#A9BEB0]">
-            <span>4 de 6 etapas prontas</span>
+            <span>{etapasConcluidas} de {totalEtapas} etapas prontas</span>
             <button 
               onClick={() => onNavigate('checklist')}
               className="text-[#D4873F] hover:underline font-medium"
@@ -94,8 +183,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* METRIC CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Documentos Recebidos */}
-        <div 
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Ver documentos recebidos"
           onClick={() => onNavigate('upload')}
+          onKeyDown={ativarComTeclado(() => onNavigate('upload'))}
           className="p-5 rounded-2xl bg-[#1E3A2B] border border-[#2A4A37] hover:border-[#D4873F]/50 transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between">
@@ -117,8 +210,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Pendências / Inconsistências */}
-        <div 
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Ver pendências detectadas"
           onClick={() => onNavigate('inconsistencias')}
+          onKeyDown={ativarComTeclado(() => onNavigate('inconsistencias'))}
           className="p-5 rounded-2xl bg-[#1E3A2B] border border-[#2A4A37] hover:border-[#EF4444]/50 transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between">
@@ -139,8 +236,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Possíveis Deduções Encontradas */}
-        <div 
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Ver possíveis deduções"
           onClick={() => onNavigate('gastos')}
+          onKeyDown={ativarComTeclado(() => onNavigate('gastos'))}
           className="p-5 rounded-2xl bg-[#1E3A2B] border border-[#2A4A37] hover:border-[#D4873F]/50 transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between">
@@ -151,7 +252,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div className="mt-3">
             <span className="text-2xl font-serif font-bold text-[#D4873F] font-mono-val">
-              R$ {totalDeducoesPotenciais.toLocaleString('pt-BR', { minimumFractionDigits: 0 })}
+              {formatarBRL(totalDeducoesPotenciais, 0)}
             </span>
           </div>
           <div className="mt-2 text-[11px] text-[#A9BEB0] truncate">
@@ -160,8 +261,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Raio-X & Restituição Potencial */}
-        <div 
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Acessar Raio-X da declaração"
           onClick={() => onNavigate('raiox')}
+          onKeyDown={ativarComTeclado(() => onNavigate('raiox'))}
           className="p-5 rounded-2xl bg-gradient-to-br from-[#1E3A2B] to-[#254534] border border-[#D4873F]/40 hover:border-[#D4873F] transition-all cursor-pointer group shadow-sm"
         >
           <div className="flex items-center justify-between">
@@ -230,40 +335,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           </div>
 
-          <div className="space-y-2.5">
-            {deducoesDestaque.map((item) => (
-              <div
-                key={item.id}
-                className="p-4 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#2A4A37]/80 transition-all"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[#F7F2E9]">
-                      {item.estabelecimento}
-                    </span>
-                    <span className="text-[10px] text-[#A9BEB0] font-mono">
-                      · {item.data}
-                    </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-sm bg-[#172E22] border border-[#2A4A37] text-[#D4873F]">
-                      {item.categoria}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#A9BEB0] leading-snug">
-                    {item.justificativa}
-                  </p>
-                </div>
-
-                <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-2 sm:pt-0 border-[#2A4A37]/50 shrink-0">
-                  <span className="text-sm font-mono font-bold text-[#F7F2E9]">
-                    R$ {item.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                  </span>
-                  <span className="text-[10px] text-[#22C55E] flex items-center gap-1 mt-0.5">
-                    ✓ Elegível
-                  </span>
-                </div>
+          {deducoesDestaque.length === 0 ? (
+            <div className="card p-8 text-center space-y-3">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-[#D4873F]/15 text-[#D4873F] flex items-center justify-center">
+                <Receipt className="w-6 h-6" />
               </div>
-            ))}
-          </div>
+              <h3 className="text-sm font-serif font-bold text-[#F7F2E9]">
+                Nenhum gasto registrado ainda
+              </h3>
+              <p className="texto-apoio max-w-sm mx-auto">
+                Envie seu primeiro comprovante — recibo médico, mensalidade ou
+                informe — e o Declarô classifica se pode ser dedutível.
+              </p>
+              <button type="button" onClick={() => onNavigate('upload')} className="btn-primary mx-auto">
+                <span>Enviar primeiro documento</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {deducoesDestaque.map((item) => (
+                <DeducaoRow key={item.id} item={item} />
+              ))}
+            </div>
+          )}
 
           <div className="p-3 bg-[#172E22] rounded-xl border border-[#2A4A37] flex items-start gap-2.5 text-xs text-[#A9BEB0]">
             <Info className="w-4 h-4 text-[#D4873F] shrink-0 mt-0.5" />
@@ -275,6 +370,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* Right Column (1 span): Quick actions & assistant teaser */}
         <div className="space-y-5">
+          {/* Próximos passos — o que falta para deixar a declaração pronta */}
+          <div className="p-5 rounded-2xl bg-[#1E3A2B] border border-[#D4873F]/40 space-y-3">
+            <h3 className="text-sm font-serif font-bold text-[#F7F2E9]">
+              Próximos passos
+            </h3>
+            <ol className="space-y-2">
+              {proximosPassos.map((passo, idx) => (
+                <li key={idx}>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(passo.destino)}
+                    className="w-full text-left flex items-start gap-2.5 text-xs text-[#F7F2E9]/90 hover:text-[#D4873F] transition-colors group"
+                  >
+                    <span className="w-5 h-5 shrink-0 rounded-full bg-[#D4873F]/20 text-[#D4873F] font-bold text-[11px] flex items-center justify-center font-mono">
+                      {idx + 1}
+                    </span>
+                    <span className="leading-snug">{passo.texto}</span>
+                    <ChevronRight className="w-4 h-4 shrink-0 text-[#A9BEB0] group-hover:text-[#D4873F] group-hover:translate-x-0.5 transition-all" />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+
           {/* Quick Actions */}
           <div className="p-5 rounded-2xl bg-[#1E3A2B] border border-[#2A4A37] space-y-3">
             <h3 className="text-sm font-serif font-bold text-[#F7F2E9]">

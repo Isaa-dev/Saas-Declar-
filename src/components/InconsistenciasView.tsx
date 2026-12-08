@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { 
   AlertTriangle, 
   CheckCircle2, 
@@ -18,95 +18,16 @@ interface InconsistenciasViewProps {
   onOpenRegras: () => void;
 }
 
-export const InconsistenciasView: React.FC<InconsistenciasViewProps> = ({
-  inconsistencias,
+/** Linha memoizada: só re-renderiza quando o item muda. */
+const InconsistenciaCard = memo(function InconsistenciaCard({
+  item,
   onToggleResolver,
-  onOpenRegras
-}) => {
-  const [filtro, setFiltro] = useState<'todas' | 'pendentes' | 'resolvidas'>('todas');
-  const [itemDetalhado, setItemDetalhado] = useState<Inconsistencia | null>(null);
-
-  const listaFiltrada = inconsistencias.filter((item) => {
-    if (filtro === 'pendentes') return !item.resolvido;
-    if (filtro === 'resolvidas') return item.resolvido;
-    return true;
-  });
-
-  const totalPendentes = inconsistencias.filter(i => !i.resolvido).length;
-
+}: {
+  item: Inconsistencia;
+  onToggleResolver: (id: string) => void;
+}) {
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Title & Advisory Tone Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span className="text-xs font-mono uppercase tracking-wider text-[#D4873F]">
-            Prevenção de Malha Fina
-          </span>
-          <h1 className="text-2xl font-serif font-bold text-[#F7F2E9]">
-            Painel de Inconsistências
-          </h1>
-          <p className="text-xs text-[#A9BEB0] mt-1">
-            Encontramos possíveis divergências ou requisitos pendentes. Confira cada item antes de transmitir sua declaração oficial.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <div className="px-3.5 py-1.5 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] text-xs font-mono text-[#A9BEB0]">
-            Pendentes: <strong className="text-[#EF4444]">{totalPendentes}</strong>
-          </div>
-        </div>
-      </div>
-
-      {/* Advisory Tone Box */}
-      <div className="p-4 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] flex items-start gap-3">
-        <Info className="w-5 h-5 text-[#D4873F] shrink-0 mt-0.5" />
-        <div className="text-xs text-[#A9BEB0] space-y-1">
-          <p className="text-[#F7F2E9] font-medium">
-            Tom orientativo e neutro do Declarô:
-          </p>
-          <p>
-            &quot;Encontramos uma possível inconsistência, confira antes de continuar.&quot; O objetivo deste painel é alertar preventivamente sobre cruzamentos de dados que a Receita Federal realiza automaticamente via DIRF, DMED e e-Financeira.
-          </p>
-        </div>
-      </div>
-
-      {/* FILTERS */}
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => setFiltro('todas')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filtro === 'todas'
-              ? 'bg-[#D4873F] text-[#172E22] font-bold'
-              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
-          }`}
-        >
-          Todas ({inconsistencias.length})
-        </button>
-        <button
-          onClick={() => setFiltro('pendentes')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filtro === 'pendentes'
-              ? 'bg-[#D4873F] text-[#172E22] font-bold'
-              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
-          }`}
-        >
-          Pendentes ({totalPendentes})
-        </button>
-        <button
-          onClick={() => setFiltro('resolvidas')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filtro === 'resolvidas'
-              ? 'bg-[#D4873F] text-[#172E22] font-bold'
-              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
-          }`}
-        >
-          Resolvidas ({inconsistencias.length - totalPendentes})
-        </button>
-      </div>
-
-      {/* INCONSISTENCY CARDS */}
-      <div className="space-y-4">
-        {listaFiltrada.map((item) => (
           <div
             key={item.id}
             className={`p-5 rounded-2xl border transition-all ${
@@ -200,6 +121,113 @@ export const InconsistenciasView: React.FC<InconsistenciasViewProps> = ({
               </div>
             </div>
           </div>
+          );
+});
+
+export const InconsistenciasView: React.FC<InconsistenciasViewProps> = ({
+  inconsistencias,
+  onToggleResolver,
+  onOpenRegras
+}) => {
+  const [filtro, setFiltro] = useState<'todas' | 'pendentes' | 'resolvidas'>('todas');
+  const [itemDetalhado, setItemDetalhado] = useState<Inconsistencia | null>(null);
+
+  // Memoizados: a lista e a contagem só recalculam quando os dados mudam.
+  const listaFiltrada = useMemo(
+    () =>
+      inconsistencias.filter((item) => {
+        if (filtro === 'pendentes') return !item.resolvido;
+        if (filtro === 'resolvidas') return item.resolvido;
+        return true;
+      }),
+    [inconsistencias, filtro],
+  );
+
+  const totalPendentes = useMemo(
+    () => inconsistencias.filter((i) => !i.resolvido).length,
+    [inconsistencias],
+  );
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-300">
+      {/* Title & Advisory Tone Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span className="text-xs font-mono uppercase tracking-wider text-[#D4873F]">
+            Prevenção de Malha Fina
+          </span>
+          <h1 className="text-2xl font-serif font-bold text-[#F7F2E9]">
+            Painel de Inconsistências
+          </h1>
+          <p className="text-xs text-[#A9BEB0] mt-1">
+            Encontramos possíveis divergências ou requisitos pendentes. Confira cada item antes de transmitir sua declaração oficial.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="px-3.5 py-1.5 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] text-xs font-mono text-[#A9BEB0]">
+            Pendentes: <strong className="text-[#EF4444]">{totalPendentes}</strong>
+          </div>
+        </div>
+      </div>
+
+      {/* Advisory Tone Box */}
+      <div className="p-4 rounded-xl bg-[#1E3A2B] border border-[#2A4A37] flex items-start gap-3">
+        <Info className="w-5 h-5 text-[#D4873F] shrink-0 mt-0.5" />
+        <div className="text-xs text-[#A9BEB0] space-y-1">
+          <p className="text-[#F7F2E9] font-medium">
+            Tom orientativo e neutro do Declarô:
+          </p>
+          <p>
+            &quot;Encontramos uma possível inconsistência, confira antes de continuar.&quot; O objetivo deste painel é alertar preventivamente sobre cruzamentos de dados que a Receita Federal realiza automaticamente via DIRF, DMED e e-Financeira.
+          </p>
+        </div>
+      </div>
+
+      {/* FILTERS */}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-pressed={filtro === 'todas'}
+          onClick={() => setFiltro('todas')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            filtro === 'todas'
+              ? 'bg-[#D4873F] text-[#172E22] font-bold'
+              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
+          }`}
+        >
+          Todas ({inconsistencias.length})
+        </button>
+        <button
+          type="button"
+          aria-pressed={filtro === 'pendentes'}
+          onClick={() => setFiltro('pendentes')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            filtro === 'pendentes'
+              ? 'bg-[#D4873F] text-[#172E22] font-bold'
+              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
+          }`}
+        >
+          Pendentes ({totalPendentes})
+        </button>
+        <button
+          type="button"
+          aria-pressed={filtro === 'resolvidas'}
+          onClick={() => setFiltro('resolvidas')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            filtro === 'resolvidas'
+              ? 'bg-[#D4873F] text-[#172E22] font-bold'
+              : 'bg-[#1E3A2B] text-[#A9BEB0] hover:text-[#F7F2E9] border border-[#2A4A37]'
+          }`}
+        >
+          Resolvidas ({inconsistencias.length - totalPendentes})
+        </button>
+      </div>
+
+      {/* INCONSISTENCY CARDS */}
+      <div className="space-y-4">
+        {listaFiltrada.map((item) => (
+          <InconsistenciaCard key={item.id} item={item} onToggleResolver={onToggleResolver} />
         ))}
       </div>
     </div>
